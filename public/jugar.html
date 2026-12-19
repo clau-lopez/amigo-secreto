@@ -151,7 +151,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
 
 <!-- PARTICIPANTE -->
 <section id="part" hidden>
-  <div class="zoom" aria-label="Tamaño de letra"><span>Tamaño de letra:</span><button type="button" class="ghost" id="zMinus" aria-label="Letra más pequeña">A−</button><button type="button" class="ghost" id="zPlus" aria-label="Letra más grande">A+</button></div>
+  <div class="zoom" id="zoomBox" hidden aria-label="Tamaño de letra"><span>Tamaño de letra:</span><button type="button" class="ghost" id="zMinus" aria-label="Letra más pequeña">A−</button><button type="button" class="ghost" id="zPlus" aria-label="Letra más grande">A+</button></div>
   <div class="card invite">
     <h2 id="pTitle"></h2>
     <p class="sub" id="pFrom"></p>
@@ -369,7 +369,10 @@ function renderResults(){
 let data = null;
 function showParticipant(a, check){
   data = a;
-  if (PLAYER && a[9] && !store.get("as-zoom")) setZ(150, false);
+  if (PLAYER){
+    $("zoomBox").hidden = !a[9];
+    if (a[9]) setZ(Number(store_get("as-zoom")) || 150, false); else document.documentElement.style.fontSize = "";
+  }
   check = check || (async n => norm(n) === norm(a[6]) ? a[7] : null);
   const [title,org,cur,amount,date,note,giver,recv,gid] = a;
   $("org").hidden = true; $("part").hidden = false; $("sub").textContent = "Te invitaron a jugar al Amigo Secreto.";
@@ -425,7 +428,7 @@ function route(){
 }
 if (PLAYER){
   document.body.classList.add("player");
-  setZ(zoomVal, false); $("zPlus").onclick = () => setZ(zoomVal + 15); $("zMinus").onclick = () => setZ(zoomVal - 15);
+  $("zPlus").onclick = () => setZ(zoomVal + 15); $("zMinus").onclick = () => setZ(zoomVal - 15);
 }
 if (PLAYER){ $("org").hidden = true; $("part").hidden = false; $("step1").hidden = true; $("pTitle").textContent = "Amigo Secreto 2026"; }
 else {
