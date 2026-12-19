@@ -374,7 +374,7 @@ function showParticipant(a, check){
   }
   check = check || (async n => norm(n) === norm(a[6]) ? a[7] : null);
   const [title,org,cur,amount,date,note,giver,recv,gid] = a;
-  $("org").hidden = true; $("part").hidden = false; $("sub").textContent = "Te invitaron a jugar al Amigo Secreto.";
+  $("org").hidden = true; $("part").hidden = false; $("sub").textContent = "";
   $("pTitle").textContent = EVENT;
   $("pFrom").textContent = org ? "Organiza: " + org : "";
   $("pAmount").textContent = fmtAmt(cur, amount);
