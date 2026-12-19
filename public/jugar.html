@@ -36,6 +36,9 @@ button.big{width:100%;padding:14px;font-size:17px}
 .edit .chk{display:flex}
 .p .chk{flex:1 1 100%;order:3;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink)}
 .res .chk{margin-top:10px}
+.p .btag{display:none;order:3}
+.p .btag.on{display:inline-block}
+button.ed{padding:8px 12px;flex:0 0 auto}
 .err{color:var(--red);font-size:14px;margin-top:8px;min-height:1em}
 .hint{color:var(--mute);font-size:13px}
 .res{border-top:1px solid var(--line);padding:12px 0}
@@ -122,10 +125,8 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
 
   <div class="card">
     <h2>2 · Participantes <span class="tag" id="count">0</span></h2>
-    <p class="hint" id="hint1" hidden>Marca con un tick a quienes necesitan la letra más grande en su enlace. Los demás quedan igual.</p>
     <div id="plist"></div>
     <button class="ghost" id="addp" type="button">+ Agregar participante</button>
-    <button class="ghost" id="editBig" type="button">✏️ Marcar adultos mayores</button>
     <p class="hint">Solo nombres: no hace falta ningún número. Después del sorteo, cada invitación se envía por WhatsApp eligiendo el contacto allí.</p>
   </div>
 
@@ -145,9 +146,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
         <div class="acts"><button type="button" id="admCopy">Copiar enlace de organizador</button><button type="button" class="ghost" id="admRefresh">↻ Ver quién ya reveló</button></div>
         <div class="link" id="admLink"></div></div>
     </div>
-    <p class="hint" id="hint2" hidden>Marca con un tick a quienes necesitan la letra más grande en su enlace. Los demás quedan igual.</p>
     <div id="rlist"></div>
-    <button class="ghost" id="editBig2" type="button" style="margin-top:12px">✏️ Editar adultos mayores</button>
     <button class="ghost" id="newDraw" type="button" style="margin-top:12px">Hacer un sorteo nuevo</button>
   </div>
 </section>
@@ -244,14 +243,17 @@ function renderPeople(){
     const r = document.createElement("div"); r.className = "p";
     const n = document.createElement("input"); n.type = "text"; n.placeholder = "Nombre " + (i+1); n.value = o.n; n.maxLength = 40;
     const x = document.createElement("button"); x.className = "ghost x"; x.type = "button"; x.textContent = "✕"; x.title = "Quitar";
+    const ed = document.createElement("button"); ed.className = "ghost ed"; ed.type = "button"; ed.textContent = "✏️"; ed.title = "Editar";
+    const tg = document.createElement("span"); tg.className = "tag btag"; tg.textContent = "Letra grande"; tg.classList.toggle("on", !!o.big);
     n.oninput = () => { o.n = n.value; count(); saveDraft(); };
     n.onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); if (i === people.length-1) addPerson(); else box.children[i+1].firstChild.focus(); } };
     x.onclick = () => { people.splice(i,1); if(!people.length) people.push({n:"",p:""}); renderPeople(); saveDraft(); };
     const lb = document.createElement("label"); lb.className = "chk";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!o.big;
-    cb.onchange = () => { o.big = cb.checked; saveDraft(); };
+    cb.onchange = () => { o.big = cb.checked; saveDraft(); tg.classList.toggle("on", o.big && !r.classList.contains("edit")); };
+    ed.onclick = () => { const on = r.classList.toggle("edit"); ed.textContent = on ? "✔" : "✏️"; ed.title = on ? "Listo" : "Editar"; tg.classList.toggle("on", !!o.big && !on); };
     lb.append(cb, document.createTextNode("Adulto mayor"));
-    r.append(n,x,lb); box.append(r);
+    r.append(n,ed,x,lb,tg); box.append(r);
   });
   count();
 }
@@ -354,7 +356,9 @@ function renderResults(){
     const w = document.createElement("a"); w.className = "btn wa"; w.target = "_blank"; w.rel = "noopener"; w.textContent = "Enviar por WhatsApp";
     w.href = "https://wa.me/?text=" + encodeURIComponent(msgFor(r));
     w.addEventListener("click", mark);
-    acts.append(c1,c2,w);
+    const ed = document.createElement("button"); ed.type = "button"; ed.className = "ghost"; ed.textContent = "✏️ Editar";
+    ed.onclick = () => { const on = d.classList.toggle("edit"); ed.textContent = on ? "✔ Listo" : "✏️ Editar"; };
+    acts.append(c1,c2,w,ed);
     const lk = document.createElement("div"); lk.className = "link"; lk.textContent = linkFor(r.code) || r.code;
     const lb = document.createElement("label"); lb.className = "chk";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!r.big;
@@ -429,8 +433,6 @@ if (PLAYER){
 if (PLAYER){ $("org").hidden = true; $("part").hidden = false; $("step1").hidden = true; $("pTitle").textContent = "Amigo Secreto 2026"; }
 else {
   $("addp").onclick = addPerson;
-  $("editBig").onclick = () => { const on = $("plist").classList.toggle("edit"); $("editBig").textContent = on ? "✔ Listo" : "✏️ Marcar adultos mayores"; $("hint1").hidden = !on; };
-  $("editBig2").onclick = () => { const on = $("rlist").classList.toggle("edit"); $("editBig2").textContent = on ? "✔ Listo" : "✏️ Editar adultos mayores"; $("hint2").hidden = !on; };
   $("draw").onclick = draw;
   $("newDraw").onclick = newDraw;
   $("base").oninput = () => { if (rlist.length) renderResults(); };
