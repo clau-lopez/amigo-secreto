@@ -47,6 +47,31 @@ button.big{width:100%;padding:14px;font-size:17px}
 @keyframes pop{0%{transform:scale(.6);opacity:0}70%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
 .tag{display:inline-block;background:var(--gold);color:#3a2a00;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700}
 [hidden]{display:none!important}
+.zoom{display:none}
+body.player{font-size:1.3rem;line-height:1.6;--mute:#4d3f36}
+@media (prefers-color-scheme:dark){body.player{--mute:#d6e4d9}}
+.player .snow,.player .lights{display:none}
+.player header h1,.player header .big{display:none}
+.player header{padding-top:14px}
+.player h1{font-size:2rem;line-height:1.2}
+.player h2{font-size:1.7rem;line-height:1.25}
+.player .sub,.player .hint{font-size:1.15rem;color:var(--ink)}
+.player .card{padding:22px}
+.player .invite dl{display:block;text-align:center;margin:18px 0}
+.player .invite dt{font-size:1.1rem;margin-top:12px;color:var(--mute);font-weight:600}
+.player .invite dd{font-size:1.7rem;font-weight:800}
+.player .stepno{display:inline-block;background:var(--gold);color:#2a1d00;font-weight:800;border-radius:99px;padding:2px 16px;font-size:1.1rem;margin:0 0 6px}
+.player button,.player .btn{font-size:1.4rem;min-height:64px;padding:16px 20px;border-radius:14px}
+.player button.big{width:100%}
+.player .err{font-size:1.2rem;font-weight:700;margin-top:12px}
+.player .reveal{font-size:2.6rem;line-height:1.15;padding:30px 14px}
+.player .reveal small{font-size:1.2rem}
+.player .info{font-size:1.25rem;font-weight:700;margin:12px 0}
+.player input{font-size:1.2rem;min-height:56px}
+.player .zoom{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:6px;font-size:1rem;color:var(--mute)}
+.player .zoom button{min-height:52px;min-width:64px;padding:8px 14px}
+.info{font-weight:700}
+
 h1{font-family:Georgia,"Times New Roman",serif;color:var(--red)}
 @media (prefers-color-scheme:dark){h1{color:#fbf1e2}}
 .yr{color:var(--gold);text-shadow:0 1px 0 #0003}
@@ -120,26 +145,30 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
 
 <!-- PARTICIPANTE -->
 <section id="part" hidden>
+  <div class="zoom" aria-label="Tamaño de letra"><span>Tamaño de letra:</span><button type="button" class="ghost" id="zMinus" aria-label="Letra más pequeña">A−</button><button type="button" class="ghost" id="zPlus" aria-label="Letra más grande">A+</button></div>
   <div class="card invite">
     <h2 id="pTitle"></h2>
     <p class="sub" id="pFrom"></p>
     <dl>
-      <dt>💰 Monto</dt><dd id="pAmount"></dd>
-      <dt>📅 Sorteo</dt><dd id="pDate"></dd>
+      <dt>Monto del regalo</dt><dd id="pAmount"></dd>
+      <dt>Fecha del sorteo</dt><dd id="pDate"></dd>
     </dl>
     <p id="pNote" class="hint"></p>
     <div id="step1">
-      <p>Hola, <b id="cName"></b> 👋<br>Para que nadie vea el secreto de otro, confirma que este enlace es tuyo.</p>
-      <button class="big" id="yes" type="button">✅ Sí, soy yo</button>
-      <button class="big ghost" id="no" type="button" style="margin-top:8px">No soy yo</button>
-      <div class="err" id="whoErr"></div>
+      <p class="stepno">Paso 1 de 2</p>
+      <p>Hola, <b id="cName"></b>.<br>Confirma que este enlace es tuyo, para que nadie vea el secreto de otra persona.</p>
+      <button class="big" id="yes" type="button">Sí, soy yo</button>
+      <button class="big ghost" id="no" type="button" style="margin-top:12px">No soy yo</button>
+      <div class="err" id="whoErr" role="alert"></div>
     </div>
     <div id="step2" hidden>
-      <p>Hola, <b id="hi"></b> 👋<br>Cuando estés listo y nadie mire tu pantalla…</p>
-      <button class="big" id="show" type="button">🎁 Revelar mi amigo secreto</button>
-      <div class="reveal" id="rev" hidden><small>Tu amigo secreto es</small><span id="revName"></span></div>
-      <button class="ghost" id="hide" type="button" hidden>Ocultar</button>
-      <p class="hint">Guarda el secreto. Puedes volver a abrir este enlace cuando quieras.</p>
+      <p class="stepno">Paso 2 de 2</p>
+      <p>Hola, <b id="hi"></b>.<br>Toca el botón cuando nadie esté mirando tu pantalla.</p>
+      <button class="big" id="show" type="button">Revelar mi amigo secreto</button>
+      <div class="reveal" id="rev" hidden aria-live="polite"><small>Tu amigo secreto es</small><span id="revName"></span></div>
+      <p id="revInfo" class="info" hidden></p>
+      <button class="ghost big" id="hide" type="button" hidden>Ocultar el nombre</button>
+      <p class="hint">Es un secreto: no se lo cuentes a nadie. Puedes volver a abrir este mismo enlace cuando quieras.</p>
     </div>
   </div>
   <p class="hint" style="text-align:center">¿No carga tu enlace? Pega aquí tu código:</p>
@@ -186,8 +215,8 @@ try{ game = JSON.parse(store_get("as-game")||"null"); }catch(e){}
 function store_get(k){ try{return localStorage.getItem(k)}catch(e){return null} }
 const norm = s => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
 const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch(e){} } };
-const fmtDate = d => { if(!d) return "Por definir"; const [y,m,da]=d.split("-").map(Number); return new Date(y,m-1,da).toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); };
-const fmtAmt = (c,a) => a ? c + " " + a : "Libre";
+const fmtDate = d => { if(!d) return "Por definir"; const [y,m,da]=d.split("-").map(Number); return new Date(y,m-1,da).toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).replace(",",""); };
+const fmtAmt = (c,a) => a ? c + "\u00a0" + a : "Libre";
 
 /* ---------- ORGANIZADOR ---------- */
 let people = [{n:"",p:""},{n:"",p:""},{n:"",p:""}];
@@ -256,8 +285,8 @@ function baseUrl(){ return BASE_URL || AUTO_BASE || $("base").value || ""; }
 function playBase(){ const b = baseUrl().trim().split("#")[0]; return b.replace(/[^\/]*$/, "") + "jugar.html"; }
 function linkFor(code){ const b = baseUrl().trim().split("#")[0] ? playBase() : ""; return b ? b + "#" + code : ""; }
 function msgFor(r){
-  const t = EVENT, l = linkFor(r.code);
-  return `🎁 ¡Hola ${r.n}! Te invito al ${t}.\n💰 Monto: ${fmtAmt(CUR,$("amount").value)}\n📅 Sorteo: ${fmtDate($("date").value)}\n\nEntra a tu enlace personal, identifícate y descubre a quién le regalas:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}\n\n(No lo compartas, ¡es secreto!)`;
+  const l = linkFor(r.code);
+  return `🎁 Hola ${r.n}, te invito al ${EVENT}.\n\n💰 Monto del regalo: ${fmtAmt(CUR,$("amount").value)}\n📅 Fecha del sorteo: ${fmtDate($("date").value)}\n\nPara ver a quién le regalas:\n1) Toca este enlace:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}\n2) Toca «Sí, soy yo».\n3) Toca «Revelar mi amigo secreto».\n\nEs un secreto, no lo compartas.`;
 }
 async function copy(text, btn){
   const old = btn.textContent;
@@ -318,9 +347,9 @@ function showParticipant(a, check){
   data = a;
   check = check || (async n => norm(n) === norm(a[6]) ? a[7] : null);
   const [title,org,cur,amount,date,note,giver,recv,gid] = a;
-  $("org").hidden = true; $("part").hidden = false; $("sub").textContent = "🎅 ¡Te invitaron al Amigo Secreto 2026!";
-  $("pTitle").textContent = "🎄 " + EVENT + " 🎄";
-  $("pFrom").textContent = org ? "Organiza " + org : "";
+  $("org").hidden = true; $("part").hidden = false; $("sub").textContent = "Te invitaron a jugar al Amigo Secreto.";
+  $("pTitle").textContent = EVENT;
+  $("pFrom").textContent = org ? "Organiza: " + org : "";
   $("pAmount").textContent = fmtAmt(cur, amount);
   $("pDate").textContent = fmtDate(date);
   $("pNote").textContent = note || "";
@@ -336,8 +365,13 @@ function showParticipant(a, check){
   $("no").onclick = () => { $("yes").hidden = true; $("no").hidden = true; $("whoErr").textContent = "Este enlace es de " + giver + ". No lo abras por otra persona: pídele al organizador tu enlace personal."; };
 }
 function unlock(){ $("step1").hidden = true; $("step2").hidden = false; $("hi").textContent = data[6]; }
-$("show").onclick = () => { $("revName").textContent = data[7]; $("rev").hidden = false; $("hide").hidden = false; $("show").hidden = true; };
-$("hide").onclick = () => { $("rev").hidden = true; $("hide").hidden = true; $("show").hidden = false; $("revName").textContent = ""; };
+$("show").onclick = () => {
+  $("revName").textContent = data[7]; $("rev").hidden = false; $("hide").hidden = false; $("show").hidden = true;
+  const [, , cur, amount, date] = data;
+  $("revInfo").textContent = "Debes regalarle algo" + (amount ? " de hasta " + fmtAmt(cur, amount) : "") + (date ? ", para el " + fmtDate(date) + "." : ".");
+  $("revInfo").hidden = false;
+};
+$("hide").onclick = () => { $("revInfo").hidden = true; $("rev").hidden = true; $("hide").hidden = true; $("show").hidden = false; $("revName").textContent = ""; };
 async function showServerParticipant(gid, tok){
   try{
     const j = await api("play/"+gid+"/"+tok); const m = j.meta || {};
@@ -365,7 +399,13 @@ function route(){
   if (a) showParticipant(a);
   else if (PLAYER) $("sub").textContent = "Abre el enlace personal que te enviaron, o pega tu código abajo.";
 }
-if (PLAYER){ $("org").hidden = true; $("part").hidden = false; $("step1").hidden = true; $("pTitle").textContent = "🎁 Amigo Secreto 2026"; }
+if (PLAYER){
+  document.body.classList.add("player");
+  let z = Number(store.get("as-zoom")) || 100;
+  const setZ = v => { z = Math.max(90, Math.min(170, v)); document.documentElement.style.fontSize = z + "%"; store.set("as-zoom", z); };
+  setZ(z); $("zPlus").onclick = () => setZ(z + 15); $("zMinus").onclick = () => setZ(z - 15);
+}
+if (PLAYER){ $("org").hidden = true; $("part").hidden = false; $("step1").hidden = true; $("pTitle").textContent = "Amigo Secreto 2026"; }
 else {
   $("addp").onclick = addPerson;
   $("draw").onclick = draw;
