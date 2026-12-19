@@ -36,8 +36,6 @@ button.big{width:100%;padding:14px;font-size:17px}
 .edit .chk{display:flex}
 .p .chk{flex:1 1 100%;order:3;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink)}
 .res .chk{margin-top:10px}
-.p .btag{display:none;order:3}
-.p .btag.on{display:inline-block}
 button.ed{padding:8px 12px;flex:0 0 auto}
 .err{color:var(--red);font-size:14px;margin-top:8px;min-height:1em}
 .hint{color:var(--mute);font-size:13px}
@@ -244,16 +242,15 @@ function renderPeople(){
     const n = document.createElement("input"); n.type = "text"; n.placeholder = "Nombre " + (i+1); n.value = o.n; n.maxLength = 40;
     const x = document.createElement("button"); x.className = "ghost x"; x.type = "button"; x.textContent = "✕"; x.title = "Quitar";
     const ed = document.createElement("button"); ed.className = "ghost ed"; ed.type = "button"; ed.textContent = "✏️"; ed.title = "Editar";
-    const tg = document.createElement("span"); tg.className = "tag btag"; tg.textContent = "Letra grande"; tg.classList.toggle("on", !!o.big);
     n.oninput = () => { o.n = n.value; count(); saveDraft(); };
     n.onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); if (i === people.length-1) addPerson(); else box.children[i+1].firstChild.focus(); } };
     x.onclick = () => { people.splice(i,1); if(!people.length) people.push({n:"",p:""}); renderPeople(); saveDraft(); };
     const lb = document.createElement("label"); lb.className = "chk";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!o.big;
-    cb.onchange = () => { o.big = cb.checked; saveDraft(); tg.classList.toggle("on", o.big && !r.classList.contains("edit")); };
-    ed.onclick = () => { const on = r.classList.toggle("edit"); ed.textContent = on ? "✔" : "✏️"; ed.title = on ? "Listo" : "Editar"; tg.classList.toggle("on", !!o.big && !on); };
+    cb.onchange = () => { o.big = cb.checked; saveDraft(); };
+    ed.onclick = () => { const on = r.classList.toggle("edit"); ed.textContent = on ? "✔" : "✏️"; ed.title = on ? "Listo" : "Editar"; };
     lb.append(cb, document.createTextNode("Adulto mayor"));
-    r.append(n,ed,x,lb,tg); box.append(r);
+    r.append(n,ed,x,lb); box.append(r);
   });
   count();
 }
@@ -329,9 +326,9 @@ function newDraw(){
   rlist = []; store.set("as-draw",""); $("results").hidden = true; $("rlist").textContent = ""; $("newDraw").textContent = "Hacer un sorteo nuevo"; delete $("newDraw").dataset.sure;
   window.scrollTo({top:0,behavior:"smooth"});
 }
-async function setBig(r, v, bg, lk){
-  const i = rlist.indexOf(r); r.big = v; bg.hidden = !v;
-  if (game){ try{ await api("games/"+game.gid+"/big","POST",{admin:game.admin,i,big:v}); }catch(e){ r.big = !v; bg.hidden = v; renderResults(); $("rlist").classList.add("edit"); alert_msg("No se pudo guardar el cambio."); return; } }
+async function setBig(r, v, lk){
+  const i = rlist.indexOf(r); r.big = v;
+  if (game){ try{ await api("games/"+game.gid+"/big","POST",{admin:game.admin,i,big:v}); }catch(e){ r.big = !v; renderResults(); $("rlist").classList.add("edit"); alert_msg("No se pudo guardar el cambio."); return; } }
   else { const a = decode(r.code); if (a){ a[9] = v ? 1 : 0; r.code = encode(a); lk.textContent = linkFor(r.code) || r.code; } }
   saveDraw();
 }
@@ -345,7 +342,6 @@ function renderResults(){
     const d = document.createElement("div"); d.className = "res";
     const b = document.createElement("b"); b.textContent = r.n;
     const ok = document.createElement("span"); ok.className = "tag"; ok.style.marginLeft = "8px"; ok.textContent = "Enviado ✓"; ok.hidden = !r.sent;
-    const bg = document.createElement("span"); bg.className = "tag"; bg.style.marginLeft = "6px"; bg.textContent = "Letra grande"; bg.hidden = !r.big;
     const seen = document.createElement("span"); seen.className = "tag"; seen.style.marginLeft = "6px"; seen.textContent = "Ya reveló 👀"; seen.hidden = !r.seen;
     const mark = () => { const first = !r.sent; r.sent = true; ok.hidden = false; saveDraw(); if (game && first) api("games/"+game.gid+"/sent","POST",{admin:game.admin,i:rlist.indexOf(r)}).catch(()=>{}); };
     const acts = document.createElement("div"); acts.className = "acts";
@@ -362,9 +358,9 @@ function renderResults(){
     const lk = document.createElement("div"); lk.className = "link"; lk.textContent = linkFor(r.code) || r.code;
     const lb = document.createElement("label"); lb.className = "chk";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!r.big;
-    cb.onchange = () => setBig(r, cb.checked, bg, lk);
+    cb.onchange = () => setBig(r, cb.checked, lk);
     lb.append(cb, document.createTextNode("Adulto mayor"));
-    d.append(b,ok,bg,seen,acts,lk,lb); box.append(d);
+    d.append(b,ok,seen,acts,lk,lb); box.append(d);
   });
 }
 
