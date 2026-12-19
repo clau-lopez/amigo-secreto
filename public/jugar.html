@@ -125,7 +125,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
       <div><label for="organizer">Organizador</label><input id="organizer" placeholder="Tu nombre" maxlength="40"></div>
     </div>
     <div class="row">
-      <div><label for="amount">Monto del regalo</label><input id="amount" type="number" min="0" step="any" placeholder="20"></div>
+      <div><label for="amount">Monto del regalo</label><input id="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="10.000"></div>
     </div>
     <label for="note">Mensaje (opcional)</label>
     <textarea id="note" rows="2" maxlength="160" placeholder="Algo útil, divertido, hecho a mano…"></textarea>
@@ -226,7 +226,9 @@ try{ game = JSON.parse(store_get("as-game")||"null"); }catch(e){}
 function store_get(k){ try{return localStorage.getItem(k)}catch(e){return null} }
 const norm = s => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
 const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch(e){} } };
-const fmtAmt = (c,a) => { const n = Number(a); return a ? c + "\u00a0" + (isFinite(n) ? n.toLocaleString("es-CL") : a) : "Libre"; };
+// "10.000", "10000" y "10,000" significan diez mil; "12,50" son doce con cincuenta
+const cleanAmt = v => { v = String(v ?? "").trim().replace(/[^\d.,]/g, ""); if (!v) return ""; if (/^\d+[.,]\d{1,2}$/.test(v)) return v.replace(",", "."); return v.replace(/[.,]/g, ""); };
+const fmtAmt = (c,a) => { a = cleanAmt(a); return a ? c + "\u00a0" + Number(a).toLocaleString("es-CL", {maximumFractionDigits:2}) : "Libre"; };
 
 /* ---------- ORGANIZADOR ---------- */
 let people = [{n:"",p:""},{n:"",p:""},{n:"",p:""}];
@@ -281,7 +283,7 @@ async function draw(){
   if (SERVER){
     $("draw").disabled = true;
     try{
-      const g = await api("games","POST",{organizer:$("organizer").value,cur:CUR,amount:$("amount").value,note:$("note").value,people:ps.map(o=>({n:o.n,big:o.big}))});
+      const g = await api("games","POST",{organizer:$("organizer").value,cur:CUR,amount:cleanAmt($("amount").value),note:$("note").value,people:ps.map(o=>({n:o.n,big:o.big}))});
       game = {gid:g.gid, admin:g.admin}; store.set("as-game", JSON.stringify(game));
       rlist = g.people.map(o => ({n:o.n, big:o.big, code:"g-"+g.gid+"-"+o.t}));
       saveDraw(); renderResults(); $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
@@ -292,7 +294,7 @@ async function draw(){
   const gid = Math.random().toString(36).slice(2,8);
   rlist = ps.map((o,i) => ({
     n:o.n, big:o.big,
-    code: encode([EVENT, $("organizer").value.trim(), CUR, $("amount").value, "", $("note").value.trim(), o.n, ps[perm[i]].n, gid, o.big ? 1 : 0])
+    code: encode([EVENT, $("organizer").value.trim(), CUR, cleanAmt($("amount").value), "", $("note").value.trim(), o.n, ps[perm[i]].n, gid, o.big ? 1 : 0])
   }));
   saveDraw(); renderResults();
   $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
@@ -302,7 +304,7 @@ function playBase(){ const b = baseUrl().trim().split("#")[0]; return b.replace(
 function linkFor(code){ const b = baseUrl().trim().split("#")[0] ? playBase() : ""; return b ? b + "#" + code : ""; }
 function msgFor(r){
   const l = linkFor(r.code);
-  const monto = $("amount").value ? ` Monto del regalo: ${fmtAmt(CUR,$("amount").value)}.` : "";
+  const monto = cleanAmt($("amount").value) ? ` Monto del regalo: ${fmtAmt(CUR,$("amount").value)}.` : "";
   return `🎁 Hola ${r.n}, te invito al ${EVENT}.${monto}\n\nEntra aquí para ver a quién le regalas:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}`;
 }
 async function copy(text, btn){
