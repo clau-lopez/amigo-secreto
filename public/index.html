@@ -170,9 +170,6 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
   <div class="zoom" id="zoomBox" hidden aria-label="Tamaño de letra"><span>Tamaño de letra:</span><button type="button" class="ghost" id="zMinus" aria-label="Letra más pequeña">A−</button><button type="button" class="ghost" id="zPlus" aria-label="Letra más grande">A+</button></div>
   <div class="card invite">
     <h2 id="pTitle"></h2>
-    <dl>
-      <dt>Monto del regalo</dt><dd id="pAmount"></dd>
-    </dl>
     <p id="pNote" class="hint"></p>
     <div id="step2">
       <p>Hola <b id="hi"></b>, revela tu amigo secreto.</p>
@@ -181,6 +178,9 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
       <div class="reveal" id="rev" hidden aria-live="polite"><small>Tu amigo secreto es</small><span id="revName"></span></div>
       <button class="ghost big" id="hide" type="button" hidden>Ocultar el nombre</button>
     </div>
+    <dl>
+      <dt>Monto del regalo</dt><dd id="pAmount"></dd>
+    </dl>
   </div>
 </section>
 </div>
@@ -226,7 +226,7 @@ try{ game = JSON.parse(store_get("as-game")||"null"); }catch(e){}
 function store_get(k){ try{return localStorage.getItem(k)}catch(e){return null} }
 const norm = s => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
 const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch(e){} } };
-const fmtAmt = (c,a) => a ? c + "\u00a0" + a : "Libre";
+const fmtAmt = (c,a) => { const n = Number(a); return a ? c + "\u00a0" + (isFinite(n) ? n.toLocaleString("es-CL") : a) : "Libre"; };
 
 /* ---------- ORGANIZADOR ---------- */
 let people = [{n:"",p:""},{n:"",p:""},{n:"",p:""}];
