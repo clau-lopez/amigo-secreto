@@ -175,15 +175,10 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
       <dt>Monto del regalo</dt><dd id="pAmount"></dd>
     </dl>
     <p id="pNote" class="hint"></p>
-    <div id="step1">
-      <p>Hola, <b id="cName"></b>.<br>Confirma que este enlace es tuyo, para que nadie vea el secreto de otra persona.</p>
-      <button class="big" id="yes" type="button">Sí, soy yo</button>
-      <button class="big ghost" id="no" type="button" style="margin-top:12px">No soy yo</button>
-      <div class="err" id="whoErr" role="alert"></div>
-    </div>
-    <div id="step2" hidden>
+    <div id="step2">
       <p>Hola, <b id="hi"></b>.<br>Toca el botón cuando nadie esté mirando tu pantalla.</p>
       <button class="big" id="show" type="button">Revelar mi amigo secreto</button>
+      <div class="err" id="whoErr" role="alert"></div>
       <div class="reveal" id="rev" hidden aria-live="polite"><small>Tu amigo secreto es</small><span id="revName"></span></div>
       <p id="revInfo" class="info" hidden></p>
       <button class="ghost big" id="hide" type="button" hidden>Ocultar el nombre</button>
@@ -368,7 +363,7 @@ function renderResults(){
 }
 
 /* ---------- PARTICIPANTE ---------- */
-let data = null;
+let data = null, currentCheck = null;
 function showParticipant(a, check){
   data = a;
   if (PLAYER){
@@ -382,19 +377,14 @@ function showParticipant(a, check){
   $("pFrom").textContent = org ? "Organiza: " + org : "";
   $("pAmount").textContent = fmtAmt(cur, amount);
   $("pNote").textContent = note || "";
-  const key = "as-ok-" + gid + "-" + norm(giver);
-  $("step1").hidden = false; $("step2").hidden = true; $("rev").hidden = true; $("hide").hidden = true; $("show").hidden = false;
-  $("cName").textContent = giver; $("whoErr").textContent = ""; $("yes").hidden = false; $("no").hidden = false;
-  if (store.get(key)) check(giver).then(to => { if (to){ data[7] = to; unlock(); } }).catch(()=>{});
-  $("yes").onclick = async () => {
-    let to = null; try{ to = await check(giver); }catch(e){ $("whoErr").textContent = "No se pudo conectar. Intenta de nuevo."; return; }
-    if (to){ store.set(key, "1"); data[7] = to; unlock(); }
-    else $("whoErr").textContent = "No se pudo confirmar. Pídele un enlace nuevo al organizador.";
-  };
-  $("no").onclick = () => { $("yes").hidden = true; $("no").hidden = true; $("whoErr").textContent = "Este enlace es de " + giver + ". No lo abras por otra persona: pídele al organizador tu enlace personal."; };
+  currentCheck = check; $("hi").textContent = giver;
+  $("step2").hidden = false; $("rev").hidden = true; $("revInfo").hidden = true; $("hide").hidden = true; $("show").hidden = false; $("whoErr").textContent = "";
 }
-function unlock(){ $("step1").hidden = true; $("step2").hidden = false; $("hi").textContent = data[6]; }
-$("show").onclick = () => {
+$("show").onclick = async () => {
+  let to = null; $("whoErr").textContent = "";
+  try{ to = await currentCheck(data[6]); }catch(e){ $("whoErr").textContent = "No se pudo conectar. Intenta de nuevo."; return; }
+  if (!to){ $("whoErr").textContent = "No se pudo abrir tu amigo secreto. Pídele un enlace nuevo al organizador."; return; }
+  data[7] = to;
   $("revName").textContent = data[7]; $("rev").hidden = false; $("hide").hidden = false; $("show").hidden = true;
   const [, , cur, amount] = data;
   $("revInfo").textContent = "Debes regalarle algo" + (amount ? " de hasta " + fmtAmt(cur, amount) : "") + ".";
@@ -427,7 +417,7 @@ if (PLAYER){
   document.body.classList.add("player");
   $("zPlus").onclick = () => setZ(zoomVal + 15); $("zMinus").onclick = () => setZ(zoomVal - 15);
 }
-if (PLAYER){ $("org").hidden = true; $("part").hidden = false; $("step1").hidden = true; $("pTitle").textContent = "Amigo Secreto 2026"; }
+if (PLAYER){ $("org").hidden = true; $("part").hidden = false; $("step2").hidden = true; $("pTitle").textContent = "Amigo Secreto 2026"; }
 else {
   $("addp").onclick = addPerson;
   $("draw").onclick = draw;
