@@ -83,7 +83,6 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
       <div><label for="organizer">Organizador</label><input id="organizer" placeholder="Tu nombre" maxlength="40"></div>
     </div>
     <div class="row">
-      <div class="sm"><label for="cur">Moneda</label><input id="cur" value="$" maxlength="4"></div>
       <div><label for="amount">Monto del regalo</label><input id="amount" type="number" min="0" step="any" placeholder="20"></div>
       <div><label for="date">Fecha del sorteo</label><input id="date" type="date"></div>
     </div>
@@ -150,6 +149,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
 
 <script>
 const EVENT = "Amigo Secreto 2026";
+const CUR = "$";
 const PLAYER = true;  // jugar.html es igual pero con true: solo muestra la invitación
 const BASE_URL = ""; // vacío = usa la dirección donde está publicada la página
 const AUTO_BASE = (()=>{ try{ return window.top===window && /^https?:/.test(location.protocol) ? location.href.split("#")[0] : ""; }catch(e){ return ""; } })();
@@ -192,7 +192,7 @@ const fmtAmt = (c,a) => a ? c + " " + a : "Libre";
 /* ---------- ORGANIZADOR ---------- */
 let people = [{n:"",p:""},{n:"",p:""},{n:"",p:""}];
 let rlist = [];
-const fields = ["organizer","cur","amount","date","note"];
+const fields = ["organizer","amount","date","note"];
 
 function saveDraft(){ store.set("as-draft", JSON.stringify({f:Object.fromEntries(fields.map(k=>[k,$(k).value])), people})); }
 function loadDraft(){
@@ -236,7 +236,7 @@ async function draw(){
   if (SERVER){
     $("draw").disabled = true;
     try{
-      const g = await api("games","POST",{organizer:$("organizer").value,cur:$("cur").value,amount:$("amount").value,date:$("date").value,note:$("note").value,people:ps.map(o=>o.n)});
+      const g = await api("games","POST",{organizer:$("organizer").value,cur:CUR,amount:$("amount").value,date:$("date").value,note:$("note").value,people:ps.map(o=>o.n)});
       game = {gid:g.gid, admin:g.admin}; store.set("as-game", JSON.stringify(game));
       rlist = g.people.map(o => ({n:o.n, code:"g-"+g.gid+"-"+o.t}));
       saveDraw(); renderResults(); $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
@@ -247,7 +247,7 @@ async function draw(){
   const gid = Math.random().toString(36).slice(2,8);
   rlist = ps.map((o,i) => ({
     n:o.n, p:o.p,
-    code: encode([EVENT, $("organizer").value.trim(), $("cur").value.trim()||"$", $("amount").value, $("date").value, $("note").value.trim(), o.n, ps[perm[i]].n, gid])
+    code: encode([EVENT, $("organizer").value.trim(), CUR, $("amount").value, $("date").value, $("note").value.trim(), o.n, ps[perm[i]].n, gid])
   }));
   saveDraw(); renderResults();
   $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
@@ -257,7 +257,7 @@ function playBase(){ const b = baseUrl().trim().split("#")[0]; return b.replace(
 function linkFor(code){ const b = baseUrl().trim().split("#")[0] ? playBase() : ""; return b ? b + "#" + code : ""; }
 function msgFor(r){
   const t = EVENT, l = linkFor(r.code);
-  return `🎁 ¡Hola ${r.n}! Te invito al ${t}.\n💰 Monto: ${fmtAmt($("cur").value.trim()||"$",$("amount").value)}\n📅 Sorteo: ${fmtDate($("date").value)}\n\nEntra a tu enlace personal, identifícate y descubre a quién le regalas:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}\n\n(No lo compartas, ¡es secreto!)`;
+  return `🎁 ¡Hola ${r.n}! Te invito al ${t}.\n💰 Monto: ${fmtAmt(CUR,$("amount").value)}\n📅 Sorteo: ${fmtDate($("date").value)}\n\nEntra a tu enlace personal, identifícate y descubre a quién le regalas:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}\n\n(No lo compartas, ¡es secreto!)`;
 }
 async function copy(text, btn){
   const old = btn.textContent;
@@ -269,7 +269,7 @@ function saveDraw(){ store.set("as-draw", JSON.stringify(rlist)); }
 async function loadGame(){
   const g = await api("games/"+game.gid+"?admin="+encodeURIComponent(game.admin));
   const m = g.meta || {};
-  [["organizer",m.organizer],["cur",m.cur],["amount",m.amount],["date",m.date],["note",m.note]].forEach(([k,v])=>{ if (v != null && !$(k).value) $(k).value = v; });
+  [["organizer",m.organizer],["amount",m.amount],["date",m.date],["note",m.note]].forEach(([k,v])=>{ if (v != null && !$(k).value) $(k).value = v; });
   rlist = g.people.map(o => ({n:o.n, code:"g-"+game.gid+"-"+o.t, sent:o.sent, seen:o.seen}));
   saveDraw(); renderResults(); $("results").hidden = false;
 }
