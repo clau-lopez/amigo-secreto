@@ -78,9 +78,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
 <!-- ORGANIZADOR -->
 <section id="org">
   <div class="card">
-    <h2>1 · El evento</h2>
-    <label for="title">Nombre del evento</label>
-    <input id="title" placeholder="Navidad en familia" maxlength="60">
+    <h2>1 · Datos del sorteo</h2>
     <div class="row">
       <div><label for="organizer">Organizador</label><input id="organizer" placeholder="Tu nombre" maxlength="40"></div>
     </div>
@@ -145,6 +143,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
 </div>
 
 <script>
+const EVENT = "Amigo Secreto 2026";
 const PLAYER = false; // jugar.html es igual pero con true: solo muestra la invitación
 const BASE_URL = ""; // vacío = usa la dirección donde está publicada la página
 const AUTO_BASE = (()=>{ try{ return window.top===window && /^https?:/.test(location.protocol) ? location.href.split("#")[0] : ""; }catch(e){ return ""; } })();
@@ -176,7 +175,7 @@ const fmtAmt = (c,a) => a ? c + " " + a : "Libre";
 /* ---------- ORGANIZADOR ---------- */
 let people = [{n:"",p:""},{n:"",p:""},{n:"",p:""}];
 let rlist = [];
-const fields = ["title","organizer","cur","amount","date","note"];
+const fields = ["organizer","cur","amount","date","note"];
 
 function saveDraft(){ store.set("as-draft", JSON.stringify({f:Object.fromEntries(fields.map(k=>[k,$(k).value])), people})); }
 function loadDraft(){
@@ -216,12 +215,11 @@ function draw(){
   if (ps.length < 3){ err.textContent = "Se necesitan al menos 3 participantes."; return; }
   const names = ps.map(o=>norm(o.n));
   if (new Set(names).size !== names.length){ err.textContent = "Hay nombres repetidos: agrega un apellido o inicial para distinguirlos."; return; }
-  if (!$("title").value.trim()){ err.textContent = "Ponle un nombre al evento."; $("title").focus(); return; }
   const perm = derange(ps.length);
   const gid = Math.random().toString(36).slice(2,8);
   rlist = ps.map((o,i) => ({
     n:o.n, p:o.p,
-    code: encode([$("title").value.trim(), $("organizer").value.trim(), $("cur").value.trim()||"$", $("amount").value, $("date").value, $("note").value.trim(), o.n, ps[perm[i]].n, gid])
+    code: encode([EVENT, $("organizer").value.trim(), $("cur").value.trim()||"$", $("amount").value, $("date").value, $("note").value.trim(), o.n, ps[perm[i]].n, gid])
   }));
   saveDraw(); renderResults();
   $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
@@ -230,8 +228,8 @@ function baseUrl(){ return BASE_URL || AUTO_BASE || $("base").value || ""; }
 function playBase(){ const b = baseUrl().trim().split("#")[0]; return b.replace(/[^\/]*$/, "") + "jugar.html"; }
 function linkFor(code){ const b = baseUrl().trim().split("#")[0] ? playBase() : ""; return b ? b + "#" + code : ""; }
 function msgFor(r){
-  const t = $("title").value.trim(), l = linkFor(r.code);
-  return `🎁 ¡Hola ${r.n}! Te invito al amigo secreto "${t}".\n💰 Monto: ${fmtAmt($("cur").value.trim()||"$",$("amount").value)}\n📅 Sorteo: ${fmtDate($("date").value)}\n\nEntra a tu enlace personal, identifícate y descubre a quién le regalas:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}\n\n(No lo compartas, ¡es secreto!)`;
+  const t = EVENT, l = linkFor(r.code);
+  return `🎁 ¡Hola ${r.n}! Te invito al ${t}.\n💰 Monto: ${fmtAmt($("cur").value.trim()||"$",$("amount").value)}\n📅 Sorteo: ${fmtDate($("date").value)}\n\nEntra a tu enlace personal, identifícate y descubre a quién le regalas:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}\n\n(No lo compartas, ¡es secreto!)`;
 }
 async function copy(text, btn){
   const old = btn.textContent;
@@ -276,7 +274,7 @@ function showParticipant(a){
   data = a;
   const [title,org,cur,amount,date,note,giver,recv,gid] = a;
   $("org").hidden = true; $("part").hidden = false; $("sub").textContent = "🎅 ¡Te invitaron al Amigo Secreto 2026!";
-  $("pTitle").textContent = "🎄 " + title + " 🎄";
+  $("pTitle").textContent = "🎄 " + EVENT + " 🎄";
   $("pFrom").textContent = org ? "Organiza " + org : "";
   $("pAmount").textContent = fmtAmt(cur, amount);
   $("pDate").textContent = fmtDate(date);
