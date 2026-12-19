@@ -296,7 +296,8 @@ function playBase(){ const b = baseUrl().trim().split("#")[0]; return b.replace(
 function linkFor(code){ const b = baseUrl().trim().split("#")[0] ? playBase() : ""; return b ? b + "#" + code : ""; }
 function msgFor(r){
   const l = linkFor(r.code);
-  return `🎁 Hola ${r.n}, te invito al ${EVENT}.\n\n💰 Monto del regalo: ${fmtAmt(CUR,$("amount").value)}\n\nPara ver a quién le regalas:\n1) Toca este enlace:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}\n2) Toca «Sí, soy yo».\n3) Toca «Revelar mi amigo secreto».\n\nEs un secreto, no lo compartas.`;
+  const monto = $("amount").value ? ` Monto del regalo: ${fmtAmt(CUR,$("amount").value)}.` : "";
+  return `🎁 Hola ${r.n}, te invito al ${EVENT}.${monto}\n\nEntra aquí para ver a quién le regalas:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}`;
 }
 async function copy(text, btn){
   const old = btn.textContent;
