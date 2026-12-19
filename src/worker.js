@@ -65,7 +65,7 @@ export default {
       const g = await load(p[1]);
       const me = g && g.people.find(x => same(x.t, p[2]));
       if (!me) return json({ error: "Enlace no válido o sorteo eliminado" }, 404);
-      if (req.method === "GET" && !p[3]) return json({ meta: g.meta, name: me.n });
+      if (req.method === "GET" && !p[3]) return json({ meta: g.meta, name: me.n, names: g.people.map(x => x.n).sort((a, b) => a.localeCompare(b, "es")) });
       if (req.method === "POST" && p[3] === "reveal") {
         if (norm(body.name ?? "") !== norm(me.n)) return json({ error: "Nombre incorrecto" }, 403);
         if (!me.seen) { me.seen = true; await save(p[1], g); }

@@ -18,6 +18,7 @@ h1{margin:6px 0 2px;font-size:28px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0;box-shadow:0 2px 10px #0000000a}
 h2{margin:0 0 12px;font-size:18px}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit;font:inherit}
 input,textarea{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit;min-width:0}
 input:focus,textarea:focus{outline:2px solid var(--green);outline-offset:0}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
@@ -129,7 +130,8 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
     </dl>
     <p id="pNote" class="hint"></p>
     <div id="step1">
-      <p><b>Identifícate</b> para que no te toque ver el amigo secreto de otro. Escribe tu nombre tal como te invitaron:</p>
+      <p><b>Identifícate</b> para que no te toque ver el amigo secreto de otro. Elige tu nombre en la lista:</p>
+      <select id="whoSel" hidden></select>
       <input id="who" placeholder="Tu nombre" autocomplete="off">
       <div class="err" id="whoErr"></div>
       <button class="big" id="go" type="button">Soy yo</button>
@@ -314,7 +316,7 @@ function renderResults(){
 
 /* ---------- PARTICIPANTE ---------- */
 let data = null;
-function showParticipant(a, check){
+function showParticipant(a, check, names){
   data = a;
   check = check || (async n => norm(n) === norm(a[6]) ? a[7] : null);
   const [title,org,cur,amount,date,note,giver,recv,gid] = a;
@@ -327,12 +329,19 @@ function showParticipant(a, check){
   const key = "as-ok-" + gid + "-" + norm(giver);
   $("step1").hidden = false; $("step2").hidden = true; $("rev").hidden = true; $("hide").hidden = true; $("show").hidden = false;
   $("who").value = ""; $("whoErr").textContent = "";
+  const sel = $("whoSel"); sel.textContent = "";
+  if (names && names.length){
+    const o0 = document.createElement("option"); o0.value = ""; o0.textContent = "— Elige tu nombre —"; sel.append(o0);
+    names.forEach(n => { const o = document.createElement("option"); o.value = n; o.textContent = n; sel.append(o); });
+    sel.hidden = false; $("who").hidden = true;
+  }else{ sel.hidden = true; $("who").hidden = false; }
+  const whoVal = () => names && names.length ? sel.value : $("who").value;
   const saved = store.get(key);
   if (saved) check(saved).then(to => { if (to){ data[7] = to; unlock(); } }).catch(()=>{});
   $("go").onclick = async () => {
-    let to = null; try{ to = await check($("who").value); }catch(e){ $("whoErr").textContent = "No se pudo conectar. Intenta de nuevo."; return; }
-    if (to){ store.set(key, $("who").value); data[7] = to; unlock(); }
-    else $("whoErr").textContent = "Ese nombre no coincide con esta invitación. ¿Es tu enlace? Pídele el tuyo al organizador.";
+    let to = null; try{ to = whoVal() ? await check(whoVal()) : null; }catch(e){ $("whoErr").textContent = "No se pudo conectar. Intenta de nuevo."; return; }
+    if (to){ store.set(key, whoVal()); data[7] = to; unlock(); }
+    else $("whoErr").textContent = whoVal() ? "Ese nombre no coincide con esta invitación. ¿Es tu enlace? Pídele el tuyo al organizador." : "Elige tu nombre de la lista.";
   };
   $("who").onkeydown = e => { if (e.key==="Enter") $("go").click(); };
 }
@@ -344,7 +353,7 @@ async function showServerParticipant(gid, tok){
     const j = await api("play/"+gid+"/"+tok); const m = j.meta || {};
     showParticipant([EVENT, m.organizer, m.cur, m.amount, m.date, m.note, j.name, null, gid], async n => {
       try{ return (await api("play/"+gid+"/"+tok+"/reveal","POST",{name:n})).to; }catch(e){ if (e.status === 403) return null; throw e; }
-    });
+    }, j.names);
   }catch(e){ $("sub").textContent = e.status === 404 ? "Este enlace no es válido o el sorteo fue eliminado. Pídele uno nuevo al organizador." : "No se pudo cargar. Revisa tu conexión e intenta de nuevo."; }
 }
 $("codeGo").onclick = () => {
