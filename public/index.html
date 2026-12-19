@@ -145,6 +145,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
 </div>
 
 <script>
+const PLAYER = false; // jugar.html es igual pero con true: solo muestra la invitación
 const BASE_URL = ""; // vacío = usa la dirección donde está publicada la página
 const AUTO_BASE = (()=>{ try{ return window.top===window && /^https?:/.test(location.protocol) ? location.href.split("#")[0] : ""; }catch(e){ return ""; } })();
 const $ = id => document.getElementById(id);
@@ -226,7 +227,8 @@ function draw(){
   $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
 }
 function baseUrl(){ return BASE_URL || AUTO_BASE || $("base").value || ""; }
-function linkFor(code){ const b = baseUrl().trim().split("#")[0]; return b ? b + "#" + code : ""; }
+function playBase(){ const b = baseUrl().trim().split("#")[0]; return b.replace(/[^\/]*$/, "") + "jugar.html"; }
+function linkFor(code){ const b = baseUrl().trim().split("#")[0] ? playBase() : ""; return b ? b + "#" + code : ""; }
 function msgFor(r){
   const t = $("title").value.trim(), l = linkFor(r.code);
   return `🎁 ¡Hola ${r.n}! Te invito al amigo secreto "${t}".\n💰 Monto: ${fmtAmt($("cur").value.trim()||"$",$("amount").value)}\n📅 Sorteo: ${fmtDate($("date").value)}\n\nEntra a tu enlace personal, identifícate y descubre a quién le regalas:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}\n\n(No lo compartas, ¡es secreto!)`;
@@ -301,15 +303,21 @@ $("codeGo").onclick = () => { const a = decode($("codeIn").value); if (a) showPa
 function route(){
   const h = location.hash.slice(1);
   const a = h ? decode(h) : null;
+  if (a && !PLAYER){ location.replace(location.href.split("#")[0].replace(/[^\/]*$/, "") + "jugar.html#" + h); return; }
   if (a) showParticipant(a);
+  else if (PLAYER) $("sub").textContent = "Abre el enlace personal que te enviaron, o pega tu código abajo.";
 }
-$("addp").onclick = addPerson;
-$("draw").onclick = draw;
-$("newDraw").onclick = newDraw;
-$("base").oninput = () => { if (rlist.length) renderResults(); };
-fields.forEach(k => $(k).addEventListener("input", saveDraft));
+if (PLAYER){ $("org").hidden = true; $("part").hidden = false; $("step1").hidden = true; $("pTitle").textContent = "🎁 Amigo Secreto 2026"; }
+else {
+  $("addp").onclick = addPerson;
+  $("draw").onclick = draw;
+  $("newDraw").onclick = newDraw;
+  $("base").oninput = () => { if (rlist.length) renderResults(); };
+  fields.forEach(k => $(k).addEventListener("input", saveDraft));
+  loadDraft(); renderPeople(); loadDraw();
+}
 addEventListener("hashchange", route);
-loadDraft(); renderPeople(); route(); if ($("org").hidden === false) loadDraw();
+route();
 </script>
 </body>
 </html>
