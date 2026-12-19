@@ -287,6 +287,7 @@ async function draw(){
     $("draw").disabled = true;
     try{
       const g = await api("games","POST",{organizer:$("organizer").value,cur:CUR,amount:cleanAmt($("amount").value),note:$("note").value,people:ps.map(o=>({n:o.n,big:o.big}))});
+      if (game) await api("games/"+game.gid+"?admin="+encodeURIComponent(game.admin),"DELETE",{}).catch(()=>{});
       game = {gid:g.gid, admin:g.admin}; store.set("as-game", JSON.stringify(game));
       rlist = g.people.map(o => ({n:o.n, big:o.big, code:"g-"+g.gid+"-"+o.t}));
       saveDraw(); renderResults(); $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
@@ -336,12 +337,13 @@ function newDrawNo(){ $("confirmNew").hidden = true; $("newDraw").hidden = false
 function newDrawYes(){
   if (game) api("games/"+game.gid+"?admin="+encodeURIComponent(game.admin),"DELETE",{}).catch(()=>{});
   game = null; store.set("as-game","");
-  rlist = []; store.set("as-draw",""); $("results").hidden = true; $("rlist").textContent = "";
+  rlist = []; store.set("as-draw",""); $("results").hidden = true; $("rlist").textContent = ""; $("draw").hidden = false; $("err").textContent = "";
   newDrawNo();
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function countSent(){ $("sentCount").textContent = rlist.length ? "Enviadas: " + rlist.filter(x => x.sent).length + " de " + rlist.length : ""; }
 function renderResults(){
+  $("draw").hidden = rlist.length > 0;
   $("baseBox").hidden = !!(BASE_URL || AUTO_BASE);
   $("adminBox").hidden = !game;
   if (game){ const l = (baseUrl().trim().split("#")[0] || "") + "#o-" + game.gid + "-" + game.admin; $("admLink").textContent = l; $("admCopy").onclick = () => copy(l, $("admCopy")); $("admRefresh").onclick = () => loadGame(); }
