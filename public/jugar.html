@@ -157,6 +157,11 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
     <p id="sentCount"></p>
     <div id="rlist"></div>
     <button class="ghost" id="newDraw" type="button" style="margin-top:12px">Hacer un sorteo nuevo</button>
+    <div class="adm" id="confirmNew" hidden>
+      <b>¿Borrar este sorteo y empezar de nuevo?</b>
+      <p class="hint">Los enlaces que ya enviaste dejarán de funcionar y tendrás que enviar otros.</p>
+      <div class="acts"><button type="button" id="newYes">Sí, borrar y empezar de nuevo</button><button type="button" class="ghost" id="newNo">No, volver</button></div>
+    </div>
   </div>
 </section>
 
@@ -328,25 +333,15 @@ async function loadDraw(){
   if (SERVER && game){ try{ await loadGame(); return; }catch(e){ if (e.status === 404 || e.status === 403){ game = null; store.set("as-game",""); rlist = []; store.set("as-draw",""); return; } } }
   try{ const d = JSON.parse(store.get("as-draw")||"null"); if (Array.isArray(d) && d.length){ rlist = d; renderResults(); $("results").hidden = false; } }catch(e){}
 }
-function newDraw(){
-  if (!$("newDraw").dataset.sure){ $("newDraw").dataset.sure = 1; $("newDraw").textContent = "¿Seguro? Los enlaces actuales dejarán de valer. Toca de nuevo"; setTimeout(()=>{ delete $("newDraw").dataset.sure; $("newDraw").textContent = "Hacer un sorteo nuevo"; }, 4000); return; }
+function newDraw(){ $("confirmNew").hidden = false; $("newDraw").hidden = true; $("confirmNew").scrollIntoView({behavior:"smooth", block:"center"}); }
+function newDrawNo(){ $("confirmNew").hidden = true; $("newDraw").hidden = false; }
+function newDrawYes(){
   if (game) api("games/"+game.gid+"?admin="+encodeURIComponent(game.admin),"DELETE",{}).catch(()=>{});
   game = null; store.set("as-game","");
-  rlist = []; store.set("as-draw",""); $("results").hidden = true; $("rlist").textContent = ""; $("newDraw").textContent = "Hacer un sorteo nuevo"; delete $("newDraw").dataset.sure;
+  rlist = []; store.set("as-draw",""); $("results").hidden = true; $("rlist").textContent = "";
+  newDrawNo();
   window.scrollTo({top:0,behavior:"smooth"});
 }
-async function setBig(r, v){
-  const i = rlist.indexOf(r); r.big = v;
-  if (game){ try{ await api("games/"+game.gid+"/big","POST",{admin:game.admin,i,big:v}); }catch(e){ r.big = !v; alert_msg("No se pudo guardar el cambio."); return; } }
-  else { const a = decode(r.code); if (a){ a[9] = v ? 1 : 0; r.code = encode(a); renderResults(); } }
-  saveDraw();
-}
-function syncBig(o){
-  const nm = norm(o.n.replace(/\s+/g," "));
-  const r = rlist.find(x => norm(x.n) === nm);
-  if (r && !!r.big !== !!o.big) setBig(r, !!o.big);
-}
-function alert_msg(t){ $("err").textContent = t; }
 function countSent(){ $("sentCount").textContent = rlist.length ? "Enviadas: " + rlist.filter(x => x.sent).length + " de " + rlist.length : ""; }
 function renderResults(){
   $("baseBox").hidden = !!(BASE_URL || AUTO_BASE);
@@ -436,7 +431,7 @@ if (PLAYER){ $("org").hidden = true; $("part").hidden = false; $("step1").hidden
 else {
   $("addp").onclick = addPerson;
   $("draw").onclick = draw;
-  $("newDraw").onclick = newDraw;
+  $("newDraw").onclick = newDraw; $("newYes").onclick = newDrawYes; $("newNo").onclick = newDrawNo;
   $("base").oninput = () => { if (rlist.length) renderResults(); };
   fields.forEach(k => $(k).addEventListener("input", saveDraft));
   loadDraft(); renderPeople(); loadDraw();
