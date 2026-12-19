@@ -30,7 +30,8 @@ export default {
 
     // Crear sorteo
     if (p[0] === "games" && !p[1] && req.method === "POST") {
-      const names = (Array.isArray(body.people) ? body.people : []).map(n => str(n, 40).replace(/\s+/g, " ")).filter(Boolean);
+      const input = (Array.isArray(body.people) ? body.people : []).map(o => (typeof o === "object" && o ? o : { n: o })).map(o => ({ n: str(o.n, 40).replace(/\s+/g, " "), big: !!o.big })).filter(o => o.n);
+      const names = input.map(o => o.n);
       if (names.length < 3 || names.length > 60) return json({ error: "Se necesitan entre 3 y 60 participantes." }, 400);
       if (new Set(names.map(norm)).size !== names.length) return json({ error: "Hay nombres repetidos." }, 400);
       const perm = derange(names.length);
@@ -38,10 +39,10 @@ export default {
       const game = {
         admin,
         meta: { organizer: str(body.organizer, 40), cur: str(body.cur, 4) || "$", amount: str(body.amount, 12), note: str(body.note, 160) },
-        people: names.map((n, i) => ({ n, t: rnd(10), to: perm[i], seen: false, sent: false })),
+        people: names.map((n, i) => ({ n, t: rnd(10), to: perm[i], big: input[i].big, seen: false, sent: false })),
       };
       await save(gid, game);
-      return json({ gid, admin, people: game.people.map(({ n, t }) => ({ n, t })) });
+      return json({ gid, admin, people: game.people.map(({ n, t, big }) => ({ n, t, big })) });
     }
 
     // Organizador
@@ -51,7 +52,7 @@ export default {
       const admin = url.searchParams.get("admin") ?? body.admin;
       if (!same(admin, g.admin)) return json({ error: "No autorizado" }, 403);
       if (req.method === "GET" && !p[2])
-        return json({ meta: g.meta, people: g.people.map(({ n, t, seen, sent }) => ({ n, t, seen, sent })) });
+        return json({ meta: g.meta, people: g.people.map(({ n, t, big, seen, sent }) => ({ n, t, big, seen, sent })) });
       if (req.method === "POST" && p[2] === "sent") {
         const i = Number(body.i);
         if (Number.isInteger(i) && g.people[i] && !g.people[i].sent) { g.people[i].sent = true; await save(p[1], g); }
@@ -65,7 +66,7 @@ export default {
       const g = await load(p[1]);
       const me = g && g.people.find(x => same(x.t, p[2]));
       if (!me) return json({ error: "Enlace no válido o sorteo eliminado" }, 404);
-      if (req.method === "GET" && !p[3]) return json({ meta: g.meta, name: me.n });
+      if (req.method === "GET" && !p[3]) return json({ meta: g.meta, name: me.n, big: !!me.big });
       if (req.method === "POST" && p[3] === "reveal") {
         if (norm(body.name ?? "") !== norm(me.n)) return json({ error: "Nombre incorrecto" }, 403);
         if (!me.seen) { me.seen = true; await save(p[1], g); }

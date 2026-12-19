@@ -29,8 +29,10 @@ button.ghost:hover,.btn.ghost:hover{background:var(--line)}
 .btn.wa{background:#1f9d55}
 button.x{padding:8px 12px;flex:0 0 auto}
 button.big{width:100%;padding:14px;font-size:17px}
-.p{display:flex;gap:8px;margin-bottom:8px;align-items:center}
-.p input:first-child{flex:2}.p input:nth-child(2){flex:1.4}
+.p{display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:12px;align-items:center}
+.p input[type=text]{flex:1 1 0}
+.p .chk{flex:1 1 100%;order:3;display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink)}
+.p .chk input{width:20px;height:20px;flex:none;accent-color:var(--green)}
 .err{color:var(--red);font-size:14px;margin-top:8px;min-height:1em}
 .hint{color:var(--mute);font-size:13px}
 .res{border-top:1px solid var(--line);padding:12px 0}
@@ -57,7 +59,8 @@ body.player{font-size:1.3rem;line-height:1.6;--mute:#4d3f36}
 .player h2{font-size:1.7rem;line-height:1.25}
 .player .sub,.player .hint{font-size:1.15rem;color:var(--ink)}
 .player .card{padding:22px}
-.player .invite dl{display:block;text-align:center;margin:18px 0}
+.player .invite dl{display:block;text-align:center;margin:18px 0;max-width:none}
+.player .invite dd{margin:0}
 .player .invite dt{font-size:1.1rem;margin-top:12px;color:var(--mute);font-weight:600}
 .player .invite dd{font-size:1.7rem;font-weight:800}
 .player .stepno{display:inline-block;background:var(--gold);color:#2a1d00;font-weight:800;border-radius:99px;padding:2px 16px;font-size:1.1rem;margin:0 0 6px}
@@ -198,6 +201,8 @@ function decode(code){
     return Array.isArray(a) && a.length >= 8 ? a : null;
   }catch(e){ return null; }
 }
+let zoomVal = Number(store_get("as-zoom")) || 100;
+function setZ(v, keep = true){ zoomVal = Math.max(90, Math.min(200, v)); document.documentElement.style.fontSize = zoomVal + "%"; if (keep) store.set("as-zoom", zoomVal); }
 let SERVER = false;
 const serverReady = (/^https?:/.test(location.protocol) ? fetch("/api/ping").then(x=>x.json()).then(j=>{ SERVER = !!j.kv; }) : Promise.resolve()).catch(()=>{});
 async function api(path, method, body){
@@ -230,12 +235,16 @@ function renderPeople(){
   const box = $("plist"); box.textContent = "";
   people.forEach((o,i) => {
     const r = document.createElement("div"); r.className = "p";
-    const n = document.createElement("input"); n.placeholder = "Nombre " + (i+1); n.value = o.n; n.maxLength = 40;
+    const n = document.createElement("input"); n.type = "text"; n.placeholder = "Nombre " + (i+1); n.value = o.n; n.maxLength = 40;
     const x = document.createElement("button"); x.className = "ghost x"; x.type = "button"; x.textContent = "✕"; x.title = "Quitar";
     n.oninput = () => { o.n = n.value; count(); saveDraft(); };
     n.onkeydown = e => { if (e.key === "Enter"){ e.preventDefault(); if (i === people.length-1) addPerson(); else box.children[i+1].firstChild.focus(); } };
     x.onclick = () => { people.splice(i,1); if(!people.length) people.push({n:"",p:""}); renderPeople(); saveDraft(); };
-    r.append(n,x); box.append(r);
+    const lb = document.createElement("label"); lb.className = "chk";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!o.big;
+    cb.onchange = () => { o.big = cb.checked; saveDraft(); };
+    lb.append(cb, document.createTextNode("Adulto mayor (su enlace tendrá letra más grande)"));
+    r.append(n,x,lb); box.append(r);
   });
   count();
 }
@@ -253,16 +262,16 @@ function derange(n){
 async function draw(){
   const err = $("err"); err.textContent = "";
   await serverReady;
-  const ps = people.map(o=>({n:o.n.trim().replace(/\s+/g," "),p:o.p.replace(/[^\d]/g,"")})).filter(o=>o.n);
+  const ps = people.map(o=>({n:o.n.trim().replace(/\s+/g," "),big:!!o.big})).filter(o=>o.n);
   if (ps.length < 3){ err.textContent = "Se necesitan al menos 3 participantes."; return; }
   const names = ps.map(o=>norm(o.n));
   if (new Set(names).size !== names.length){ err.textContent = "Hay nombres repetidos: agrega un apellido o inicial para distinguirlos."; return; }
   if (SERVER){
     $("draw").disabled = true;
     try{
-      const g = await api("games","POST",{organizer:$("organizer").value,cur:CUR,amount:$("amount").value,note:$("note").value,people:ps.map(o=>o.n)});
+      const g = await api("games","POST",{organizer:$("organizer").value,cur:CUR,amount:$("amount").value,note:$("note").value,people:ps.map(o=>({n:o.n,big:o.big}))});
       game = {gid:g.gid, admin:g.admin}; store.set("as-game", JSON.stringify(game));
-      rlist = g.people.map(o => ({n:o.n, code:"g-"+g.gid+"-"+o.t}));
+      rlist = g.people.map(o => ({n:o.n, big:o.big, code:"g-"+g.gid+"-"+o.t}));
       saveDraw(); renderResults(); $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
     }catch(e){ err.textContent = e.message || "No se pudo guardar el sorteo. Intenta de nuevo."; }
     $("draw").disabled = false; return;
@@ -270,8 +279,8 @@ async function draw(){
   const perm = derange(ps.length);
   const gid = Math.random().toString(36).slice(2,8);
   rlist = ps.map((o,i) => ({
-    n:o.n, p:o.p,
-    code: encode([EVENT, $("organizer").value.trim(), CUR, $("amount").value, "", $("note").value.trim(), o.n, ps[perm[i]].n, gid])
+    n:o.n, big:o.big,
+    code: encode([EVENT, $("organizer").value.trim(), CUR, $("amount").value, "", $("note").value.trim(), o.n, ps[perm[i]].n, gid, o.big ? 1 : 0])
   }));
   saveDraw(); renderResults();
   $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
@@ -294,7 +303,7 @@ async function loadGame(){
   const g = await api("games/"+game.gid+"?admin="+encodeURIComponent(game.admin));
   const m = g.meta || {};
   [["organizer",m.organizer],["amount",m.amount],["note",m.note]].forEach(([k,v])=>{ if (v != null && !$(k).value) $(k).value = v; });
-  rlist = g.people.map(o => ({n:o.n, code:"g-"+game.gid+"-"+o.t, sent:o.sent, seen:o.seen}));
+  rlist = g.people.map(o => ({n:o.n, code:"g-"+game.gid+"-"+o.t, big:o.big, sent:o.sent, seen:o.seen}));
   saveDraw(); renderResults(); $("results").hidden = false;
 }
 async function loadDraw(){
@@ -320,6 +329,7 @@ function renderResults(){
     const d = document.createElement("div"); d.className = "res";
     const b = document.createElement("b"); b.textContent = r.n;
     const ok = document.createElement("span"); ok.className = "tag"; ok.style.marginLeft = "8px"; ok.textContent = "Enviado ✓"; ok.hidden = !r.sent;
+    const bg = document.createElement("span"); bg.className = "tag"; bg.style.marginLeft = "6px"; bg.textContent = "Letra grande"; bg.hidden = !r.big;
     const seen = document.createElement("span"); seen.className = "tag"; seen.style.marginLeft = "6px"; seen.textContent = "Ya reveló 👀"; seen.hidden = !r.seen;
     const mark = () => { const first = !r.sent; r.sent = true; ok.hidden = false; saveDraw(); if (game && first) api("games/"+game.gid+"/sent","POST",{admin:game.admin,i:rlist.indexOf(r)}).catch(()=>{}); };
     const acts = document.createElement("div"); acts.className = "acts";
@@ -332,7 +342,7 @@ function renderResults(){
     w.addEventListener("click", mark);
     acts.append(c1,c2,w);
     const lk = document.createElement("div"); lk.className = "link"; lk.textContent = linkFor(r.code) || r.code;
-    d.append(b,ok,seen,acts,lk); box.append(d);
+    d.append(b,ok,bg,seen,acts,lk); box.append(d);
   });
 }
 
@@ -340,6 +350,7 @@ function renderResults(){
 let data = null;
 function showParticipant(a, check){
   data = a;
+  if (PLAYER && a[9] && !store.get("as-zoom")) setZ(150, false);
   check = check || (async n => norm(n) === norm(a[6]) ? a[7] : null);
   const [title,org,cur,amount,date,note,giver,recv,gid] = a;
   $("org").hidden = true; $("part").hidden = false; $("sub").textContent = "Te invitaron a jugar al Amigo Secreto.";
@@ -369,7 +380,7 @@ $("hide").onclick = () => { $("revInfo").hidden = true; $("rev").hidden = true; 
 async function showServerParticipant(gid, tok){
   try{
     const j = await api("play/"+gid+"/"+tok); const m = j.meta || {};
-    showParticipant([EVENT, m.organizer, m.cur, m.amount, m.date, m.note, j.name, null, gid], async n => {
+    showParticipant([EVENT, m.organizer, m.cur, m.amount, m.date, m.note, j.name, null, gid, j.big ? 1 : 0], async n => {
       try{ return (await api("play/"+gid+"/"+tok+"/reveal","POST",{name:n})).to; }catch(e){ if (e.status === 403) return null; throw e; }
     });
   }catch(e){ $("sub").textContent = e.status === 404 ? "Este enlace no es válido o el sorteo fue eliminado. Pídele uno nuevo al organizador." : "No se pudo cargar. Revisa tu conexión e intenta de nuevo."; }
@@ -395,9 +406,7 @@ function route(){
 }
 if (PLAYER){
   document.body.classList.add("player");
-  let z = Number(store.get("as-zoom")) || 100;
-  const setZ = v => { z = Math.max(90, Math.min(170, v)); document.documentElement.style.fontSize = z + "%"; store.set("as-zoom", z); };
-  setZ(z); $("zPlus").onclick = () => setZ(z + 15); $("zMinus").onclick = () => setZ(z - 15);
+  setZ(zoomVal, false); $("zPlus").onclick = () => setZ(zoomVal + 15); $("zMinus").onclick = () => setZ(zoomVal - 15);
 }
 if (PLAYER){ $("org").hidden = true; $("part").hidden = false; $("step1").hidden = true; $("pTitle").textContent = "Amigo Secreto 2026"; }
 else {
