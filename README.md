@@ -3,8 +3,8 @@
 App de amigo secreto en un solo archivo (`index.html`). Sin servidor, sin build.
 
 ## Publicar en Cloudflare Pages
-Workers & Pages → Create → Pages → Connect to Git → este repositorio.
-Framework preset: None. Build command: (vacío). Output directory: `/`.
+Workers & Pages → Create application → From Git repository → este repositorio.
+Build command: vacío. Deploy command: `npx wrangler deploy` (usa `wrangler.jsonc`; el sitio está en `public/`).
 
 ## Persistencia
 El sorteo, los borradores y el estado «Enviado» se guardan en el navegador del organizador (localStorage).
