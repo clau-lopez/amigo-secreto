@@ -153,14 +153,12 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
     </dl>
     <p id="pNote" class="hint"></p>
     <div id="step1">
-      <p class="stepno">Paso 1 de 2</p>
       <p>Hola, <b id="cName"></b>.<br>Confirma que este enlace es tuyo, para que nadie vea el secreto de otra persona.</p>
       <button class="big" id="yes" type="button">Sí, soy yo</button>
       <button class="big ghost" id="no" type="button" style="margin-top:12px">No soy yo</button>
       <div class="err" id="whoErr" role="alert"></div>
     </div>
     <div id="step2" hidden>
-      <p class="stepno">Paso 2 de 2</p>
       <p>Hola, <b id="hi"></b>.<br>Toca el botón cuando nadie esté mirando tu pantalla.</p>
       <button class="big" id="show" type="button">Revelar mi amigo secreto</button>
       <div class="reveal" id="rev" hidden aria-live="polite"><small>Tu amigo secreto es</small><span id="revName"></span></div>
