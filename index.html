@@ -111,6 +111,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
       <input id="base" placeholder="https://claude.ai/…">
     </div>
     <div id="rlist"></div>
+    <button class="ghost" id="newDraw" type="button" style="margin-top:12px">Hacer un sorteo nuevo</button>
   </div>
 </section>
 
@@ -144,7 +145,8 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
 </div>
 
 <script>
-const BASE_URL = "https://clau-lopez.github.io/amigo-secreto/";
+const BASE_URL = ""; // vacío = usa la dirección donde está publicada la página
+const AUTO_BASE = (()=>{ try{ return window.top===window && /^https?:/.test(location.protocol) ? location.href.split("#")[0] : ""; }catch(e){ return ""; } })();
 const $ = id => document.getElementById(id);
 const A62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
@@ -220,10 +222,11 @@ function draw(){
     n:o.n, p:o.p,
     code: encode([$("title").value.trim(), $("organizer").value.trim(), $("cur").value.trim()||"$", $("amount").value, $("date").value, $("note").value.trim(), o.n, ps[perm[i]].n, gid])
   }));
-  renderResults();
+  saveDraw(); renderResults();
   $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
 }
-function linkFor(code){ const b = (BASE_URL || $("base").value || "").trim().split("#")[0]; return b ? b + "#" + code : ""; }
+function baseUrl(){ return BASE_URL || AUTO_BASE || $("base").value || ""; }
+function linkFor(code){ const b = baseUrl().trim().split("#")[0]; return b ? b + "#" + code : ""; }
 function msgFor(r){
   const t = $("title").value.trim(), l = linkFor(r.code);
   return `🎁 ¡Hola ${r.n}! Te invito al amigo secreto "${t}".\n💰 Monto: ${fmtAmt($("cur").value.trim()||"$",$("amount").value)}\n📅 Sorteo: ${fmtDate($("date").value)}\n\nEntra a tu enlace personal, identifícate y descubre a quién le regalas:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}\n\n(No lo compartas, ¡es secreto!)`;
@@ -234,22 +237,34 @@ async function copy(text, btn){
   catch(e){ btn.textContent = "Selecciona y copia ↓"; }
   setTimeout(()=>btn.textContent = old, 1600);
 }
+function saveDraw(){ store.set("as-draw", JSON.stringify(rlist)); }
+function loadDraw(){
+  try{ const d = JSON.parse(store.get("as-draw")||"null"); if (Array.isArray(d) && d.length){ rlist = d; renderResults(); $("results").hidden = false; } }catch(e){}
+}
+function newDraw(){
+  if (!$("newDraw").dataset.sure){ $("newDraw").dataset.sure = 1; $("newDraw").textContent = "¿Seguro? Los enlaces actuales dejarán de valer. Toca de nuevo"; setTimeout(()=>{ delete $("newDraw").dataset.sure; $("newDraw").textContent = "Hacer un sorteo nuevo"; }, 4000); return; }
+  rlist = []; store.set("as-draw",""); $("results").hidden = true; $("rlist").textContent = ""; $("newDraw").textContent = "Hacer un sorteo nuevo"; delete $("newDraw").dataset.sure;
+  window.scrollTo({top:0,behavior:"smooth"});
+}
 function renderResults(){
-  $("baseBox").hidden = !!BASE_URL;
+  $("baseBox").hidden = !!(BASE_URL || AUTO_BASE);
   const box = $("rlist"); box.textContent = "";
   rlist.forEach(r => {
     const d = document.createElement("div"); d.className = "res";
     const b = document.createElement("b"); b.textContent = r.n;
+    const ok = document.createElement("span"); ok.className = "tag"; ok.style.marginLeft = "8px"; ok.textContent = "Enviado ✓"; ok.hidden = !r.sent;
+    const mark = () => { r.sent = true; ok.hidden = false; saveDraw(); };
     const acts = document.createElement("div"); acts.className = "acts";
     const c1 = document.createElement("button"); c1.type="button"; c1.textContent = "📋 Copiar invitación";
-    c1.onclick = () => copy(msgFor(r), c1);
+    c1.onclick = () => { copy(msgFor(r), c1); mark(); };
     const c2 = document.createElement("button"); c2.type="button"; c2.className="ghost"; c2.textContent = "Copiar enlace";
-    c2.onclick = () => copy(linkFor(r.code) || r.code, c2);
+    c2.onclick = () => { copy(linkFor(r.code) || r.code, c2); mark(); };
     const w = document.createElement("a"); w.className = "btn wa"; w.target = "_blank"; w.rel = "noopener"; w.textContent = "Enviar por WhatsApp";
     w.href = "https://wa.me/?text=" + encodeURIComponent(msgFor(r));
+    w.addEventListener("click", mark);
     acts.append(c1,c2,w);
     const lk = document.createElement("div"); lk.className = "link"; lk.textContent = linkFor(r.code) || r.code;
-    d.append(b,acts,lk); box.append(d);
+    d.append(b,ok,acts,lk); box.append(d);
   });
 }
 
@@ -290,10 +305,11 @@ function route(){
 }
 $("addp").onclick = addPerson;
 $("draw").onclick = draw;
+$("newDraw").onclick = newDraw;
 $("base").oninput = () => { if (rlist.length) renderResults(); };
 fields.forEach(k => $(k).addEventListener("input", saveDraft));
 addEventListener("hashchange", route);
-loadDraft(); renderPeople(); route();
+loadDraft(); renderPeople(); route(); if ($("org").hidden === false) loadDraw();
 </script>
 </body>
 </html>
