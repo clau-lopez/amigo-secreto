@@ -108,6 +108,12 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
       <label for="base">Enlace de esta página (cópialo de la barra del navegador)</label>
       <input id="base" placeholder="https://claude.ai/…">
     </div>
+    <div id="adminBox" hidden>
+      <div class="res"><b>🔑 Tu enlace de organizador</b>
+        <p class="hint">Guárdalo: con él recuperas este sorteo desde cualquier celular. No se lo envíes a nadie.</p>
+        <div class="acts"><button type="button" id="admCopy">Copiar enlace de organizador</button><button type="button" class="ghost" id="admRefresh">↻ Ver quién ya reveló</button></div>
+        <div class="link" id="admLink"></div></div>
+    </div>
     <div id="rlist"></div>
     <button class="ghost" id="newDraw" type="button" style="margin-top:12px">Hacer un sorteo nuevo</button>
   </div>
@@ -167,6 +173,17 @@ function decode(code){
     return Array.isArray(a) && a.length >= 8 ? a : null;
   }catch(e){ return null; }
 }
+let SERVER = false;
+const serverReady = (/^https?:/.test(location.protocol) ? fetch("/api/ping").then(x=>x.json()).then(j=>{ SERVER = !!j.kv; }) : Promise.resolve()).catch(()=>{});
+async function api(path, method, body){
+  const r = await fetch("/api/" + path, { method: method||"GET", headers: body ? {"content-type":"application/json"} : undefined, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(()=>({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || "Error"), {status:r.status});
+  return j;
+}
+let game = null; // {gid, admin} cuando el sorteo vive en el servidor
+try{ game = JSON.parse(store_get("as-game")||"null"); }catch(e){}
+function store_get(k){ try{return localStorage.getItem(k)}catch(e){return null} }
 const norm = s => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
 const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch(e){} } };
 const fmtDate = d => { if(!d) return "Por definir"; const [y,m,da]=d.split("-").map(Number); return new Date(y,m-1,da).toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long",year:"numeric"}); };
@@ -209,12 +226,23 @@ function derange(n){
     if (a.every((v,i)=>v!==i)) return a;
   }
 }
-function draw(){
+async function draw(){
   const err = $("err"); err.textContent = "";
+  await serverReady;
   const ps = people.map(o=>({n:o.n.trim().replace(/\s+/g," "),p:o.p.replace(/[^\d]/g,"")})).filter(o=>o.n);
   if (ps.length < 3){ err.textContent = "Se necesitan al menos 3 participantes."; return; }
   const names = ps.map(o=>norm(o.n));
   if (new Set(names).size !== names.length){ err.textContent = "Hay nombres repetidos: agrega un apellido o inicial para distinguirlos."; return; }
+  if (SERVER){
+    $("draw").disabled = true;
+    try{
+      const g = await api("games","POST",{organizer:$("organizer").value,cur:$("cur").value,amount:$("amount").value,date:$("date").value,note:$("note").value,people:ps.map(o=>o.n)});
+      game = {gid:g.gid, admin:g.admin}; store.set("as-game", JSON.stringify(game));
+      rlist = g.people.map(o => ({n:o.n, code:"g-"+g.gid+"-"+o.t}));
+      saveDraw(); renderResults(); $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
+    }catch(e){ err.textContent = e.message || "No se pudo guardar el sorteo. Intenta de nuevo."; }
+    $("draw").disabled = false; return;
+  }
   const perm = derange(ps.length);
   const gid = Math.random().toString(36).slice(2,8);
   rlist = ps.map((o,i) => ({
@@ -238,22 +266,38 @@ async function copy(text, btn){
   setTimeout(()=>btn.textContent = old, 1600);
 }
 function saveDraw(){ store.set("as-draw", JSON.stringify(rlist)); }
-function loadDraw(){
+async function loadGame(){
+  const g = await api("games/"+game.gid+"?admin="+encodeURIComponent(game.admin));
+  const m = g.meta || {};
+  [["organizer",m.organizer],["cur",m.cur],["amount",m.amount],["date",m.date],["note",m.note]].forEach(([k,v])=>{ if (v != null && !$(k).value) $(k).value = v; });
+  rlist = g.people.map(o => ({n:o.n, code:"g-"+game.gid+"-"+o.t, sent:o.sent, seen:o.seen}));
+  saveDraw(); renderResults(); $("results").hidden = false;
+}
+async function loadDraw(){
+  await serverReady;
+  const h = location.hash.slice(1).split("-");
+  if (SERVER && h[0] === "o" && h[1] && h[2]){ game = {gid:h[1], admin:h[2]}; store.set("as-game", JSON.stringify(game)); history.replaceState(null,"",location.pathname); }
+  if (SERVER && game){ try{ await loadGame(); return; }catch(e){ if (e.status === 404 || e.status === 403){ game = null; store.set("as-game",""); rlist = []; store.set("as-draw",""); return; } } }
   try{ const d = JSON.parse(store.get("as-draw")||"null"); if (Array.isArray(d) && d.length){ rlist = d; renderResults(); $("results").hidden = false; } }catch(e){}
 }
 function newDraw(){
   if (!$("newDraw").dataset.sure){ $("newDraw").dataset.sure = 1; $("newDraw").textContent = "¿Seguro? Los enlaces actuales dejarán de valer. Toca de nuevo"; setTimeout(()=>{ delete $("newDraw").dataset.sure; $("newDraw").textContent = "Hacer un sorteo nuevo"; }, 4000); return; }
+  if (game) api("games/"+game.gid+"?admin="+encodeURIComponent(game.admin),"DELETE",{}).catch(()=>{});
+  game = null; store.set("as-game","");
   rlist = []; store.set("as-draw",""); $("results").hidden = true; $("rlist").textContent = ""; $("newDraw").textContent = "Hacer un sorteo nuevo"; delete $("newDraw").dataset.sure;
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function renderResults(){
   $("baseBox").hidden = !!(BASE_URL || AUTO_BASE);
+  $("adminBox").hidden = !game;
+  if (game){ const l = (baseUrl().trim().split("#")[0] || "") + "#o-" + game.gid + "-" + game.admin; $("admLink").textContent = l; $("admCopy").onclick = () => copy(l, $("admCopy")); $("admRefresh").onclick = () => loadGame(); }
   const box = $("rlist"); box.textContent = "";
   rlist.forEach(r => {
     const d = document.createElement("div"); d.className = "res";
     const b = document.createElement("b"); b.textContent = r.n;
     const ok = document.createElement("span"); ok.className = "tag"; ok.style.marginLeft = "8px"; ok.textContent = "Enviado ✓"; ok.hidden = !r.sent;
-    const mark = () => { r.sent = true; ok.hidden = false; saveDraw(); };
+    const seen = document.createElement("span"); seen.className = "tag"; seen.style.marginLeft = "6px"; seen.textContent = "Ya reveló 👀"; seen.hidden = !r.seen;
+    const mark = () => { const first = !r.sent; r.sent = true; ok.hidden = false; saveDraw(); if (game && first) api("games/"+game.gid+"/sent","POST",{admin:game.admin,i:rlist.indexOf(r)}).catch(()=>{}); };
     const acts = document.createElement("div"); acts.className = "acts";
     const c1 = document.createElement("button"); c1.type="button"; c1.textContent = "📋 Copiar invitación";
     c1.onclick = () => { copy(msgFor(r), c1); mark(); };
@@ -264,14 +308,15 @@ function renderResults(){
     w.addEventListener("click", mark);
     acts.append(c1,c2,w);
     const lk = document.createElement("div"); lk.className = "link"; lk.textContent = linkFor(r.code) || r.code;
-    d.append(b,ok,acts,lk); box.append(d);
+    d.append(b,ok,seen,acts,lk); box.append(d);
   });
 }
 
 /* ---------- PARTICIPANTE ---------- */
 let data = null;
-function showParticipant(a){
+function showParticipant(a, check){
   data = a;
+  check = check || (async n => norm(n) === norm(a[6]) ? a[7] : null);
   const [title,org,cur,amount,date,note,giver,recv,gid] = a;
   $("org").hidden = true; $("part").hidden = false; $("sub").textContent = "🎅 ¡Te invitaron al Amigo Secreto 2026!";
   $("pTitle").textContent = "🎄 " + EVENT + " 🎄";
@@ -282,9 +327,11 @@ function showParticipant(a){
   const key = "as-ok-" + gid + "-" + norm(giver);
   $("step1").hidden = false; $("step2").hidden = true; $("rev").hidden = true; $("hide").hidden = true; $("show").hidden = false;
   $("who").value = ""; $("whoErr").textContent = "";
-  if (store.get(key)) unlock();
-  $("go").onclick = () => {
-    if (norm($("who").value) === norm(giver)){ store.set(key,"1"); unlock(); }
+  const saved = store.get(key);
+  if (saved) check(saved).then(to => { if (to){ data[7] = to; unlock(); } }).catch(()=>{});
+  $("go").onclick = async () => {
+    let to = null; try{ to = await check($("who").value); }catch(e){ $("whoErr").textContent = "No se pudo conectar. Intenta de nuevo."; return; }
+    if (to){ store.set(key, $("who").value); data[7] = to; unlock(); }
     else $("whoErr").textContent = "Ese nombre no coincide con esta invitación. ¿Es tu enlace? Pídele el tuyo al organizador.";
   };
   $("who").onkeydown = e => { if (e.key==="Enter") $("go").click(); };
@@ -292,7 +339,19 @@ function showParticipant(a){
 function unlock(){ $("step1").hidden = true; $("step2").hidden = false; $("hi").textContent = data[6]; }
 $("show").onclick = () => { $("revName").textContent = data[7]; $("rev").hidden = false; $("hide").hidden = false; $("show").hidden = true; };
 $("hide").onclick = () => { $("rev").hidden = true; $("hide").hidden = true; $("show").hidden = false; $("revName").textContent = ""; };
-$("codeGo").onclick = () => { const a = decode($("codeIn").value); if (a) showParticipant(a); else $("codeIn").value = ""; $("codeIn").placeholder = a ? "" : "Código no válido"; };
+async function showServerParticipant(gid, tok){
+  try{
+    const j = await api("play/"+gid+"/"+tok); const m = j.meta || {};
+    showParticipant([EVENT, m.organizer, m.cur, m.amount, m.date, m.note, j.name, null, gid], async n => {
+      try{ return (await api("play/"+gid+"/"+tok+"/reveal","POST",{name:n})).to; }catch(e){ if (e.status === 403) return null; throw e; }
+    });
+  }catch(e){ $("sub").textContent = e.status === 404 ? "Este enlace no es válido o el sorteo fue eliminado. Pídele uno nuevo al organizador." : "No se pudo cargar. Revisa tu conexión e intenta de nuevo."; }
+}
+$("codeGo").onclick = () => {
+  const c = $("codeIn").value.trim().replace(/^.*#/, "");
+  if (/^g-[a-z0-9]+-[a-z0-9]+$/.test(c)){ const [,g,t] = c.split("-"); $("codeIn").placeholder = ""; showServerParticipant(g,t); return; }
+  const a = decode(c); if (a) showParticipant(a); else $("codeIn").value = ""; $("codeIn").placeholder = a ? "" : "Código no válido";
+};
 
 /* ---------- nieve ---------- */
 (function(){const b=document.querySelector(".snow");for(let i=0;i<28;i++){const f=document.createElement("i");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=(8+Math.random()*14)+"px";f.style.animationDuration=(8+Math.random()*10)+"s";f.style.animationDelay=(-Math.random()*14)+"s";b.append(f);}})();
@@ -300,8 +359,10 @@ $("codeGo").onclick = () => { const a = decode($("codeIn").value); if (a) showPa
 /* ---------- arranque ---------- */
 function route(){
   const h = location.hash.slice(1);
-  const a = h ? decode(h) : null;
-  if (a && !PLAYER){ location.replace(location.href.split("#")[0].replace(/[^\/]*$/, "") + "jugar.html#" + h); return; }
+  const sv = /^g-([a-z0-9]+)-([a-z0-9]+)$/.exec(h);
+  const a = h && !sv ? decode(h) : null;
+  if ((a || sv) && !PLAYER){ location.replace(location.href.split("#")[0].replace(/[^\/]*$/, "") + "jugar.html#" + h); return; }
+  if (sv){ showServerParticipant(sv[1], sv[2]); return; }
   if (a) showParticipant(a);
   else if (PLAYER) $("sub").textContent = "Abre el enlace personal que te enviaron, o pega tu código abajo.";
 }
