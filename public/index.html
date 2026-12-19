@@ -35,7 +35,6 @@ button.big{width:100%;padding:14px;font-size:17px}
 .chk input{width:22px;height:22px;flex:none;accent-color:var(--green)}
 .edit .chk{display:flex}
 .p .chk{flex:1 1 100%;order:3;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink)}
-.res .chk{margin-top:10px}
 button.ed{padding:8px 12px;flex:0 0 auto}
 .err{color:var(--red);font-size:14px;margin-top:8px;min-height:1em}
 .hint{color:var(--mute);font-size:13px}
@@ -244,7 +243,7 @@ function renderPeople(){
     x.onclick = () => { people.splice(i,1); if(!people.length) people.push({n:"",p:""}); renderPeople(); saveDraft(); };
     const lb = document.createElement("label"); lb.className = "chk";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!o.big;
-    cb.onchange = () => { o.big = cb.checked; saveDraft(); };
+    cb.onchange = () => { o.big = cb.checked; saveDraft(); syncBig(o); };
     ed.onclick = () => { const on = r.classList.toggle("edit"); ed.textContent = on ? "✔" : "✏️"; ed.title = on ? "Listo" : "Editar"; };
     lb.append(cb, document.createTextNode("Adulto mayor"));
     r.append(n,ed,x,lb); box.append(r);
@@ -324,11 +323,16 @@ function newDraw(){
   rlist = []; store.set("as-draw",""); $("results").hidden = true; $("rlist").textContent = ""; $("newDraw").textContent = "Hacer un sorteo nuevo"; delete $("newDraw").dataset.sure;
   window.scrollTo({top:0,behavior:"smooth"});
 }
-async function setBig(r, v, lk){
+async function setBig(r, v){
   const i = rlist.indexOf(r); r.big = v;
-  if (game){ try{ await api("games/"+game.gid+"/big","POST",{admin:game.admin,i,big:v}); }catch(e){ r.big = !v; renderResults(); $("rlist").classList.add("edit"); alert_msg("No se pudo guardar el cambio."); return; } }
-  else { const a = decode(r.code); if (a){ a[9] = v ? 1 : 0; r.code = encode(a); lk.textContent = linkFor(r.code) || r.code; } }
+  if (game){ try{ await api("games/"+game.gid+"/big","POST",{admin:game.admin,i,big:v}); }catch(e){ r.big = !v; alert_msg("No se pudo guardar el cambio."); return; } }
+  else { const a = decode(r.code); if (a){ a[9] = v ? 1 : 0; r.code = encode(a); renderResults(); } }
   saveDraw();
+}
+function syncBig(o){
+  const nm = norm(o.n.replace(/\s+/g," "));
+  const r = rlist.find(x => norm(x.n) === nm);
+  if (r && !!r.big !== !!o.big) setBig(r, !!o.big);
 }
 function alert_msg(t){ $("err").textContent = t; }
 function renderResults(){
@@ -343,22 +347,11 @@ function renderResults(){
     const seen = document.createElement("span"); seen.className = "tag"; seen.style.marginLeft = "6px"; seen.textContent = "Ya reveló 👀"; seen.hidden = !r.seen;
     const mark = () => { const first = !r.sent; r.sent = true; ok.hidden = false; saveDraw(); if (game && first) api("games/"+game.gid+"/sent","POST",{admin:game.admin,i:rlist.indexOf(r)}).catch(()=>{}); };
     const acts = document.createElement("div"); acts.className = "acts";
-    const c1 = document.createElement("button"); c1.type="button"; c1.textContent = "📋 Copiar invitación";
-    c1.onclick = () => { copy(msgFor(r), c1); mark(); };
-    const c2 = document.createElement("button"); c2.type="button"; c2.className="ghost"; c2.textContent = "Copiar enlace";
-    c2.onclick = () => { copy(linkFor(r.code) || r.code, c2); mark(); };
     const w = document.createElement("a"); w.className = "btn wa"; w.target = "_blank"; w.rel = "noopener"; w.textContent = "Enviar por WhatsApp";
     w.href = "https://wa.me/?text=" + encodeURIComponent(msgFor(r));
     w.addEventListener("click", mark);
-    const ed = document.createElement("button"); ed.type = "button"; ed.className = "ghost"; ed.textContent = "✏️ Editar";
-    ed.onclick = () => { const on = d.classList.toggle("edit"); ed.textContent = on ? "✔ Listo" : "✏️ Editar"; };
-    acts.append(c1,c2,w,ed);
-    const lk = document.createElement("div"); lk.className = "link"; lk.textContent = linkFor(r.code) || r.code;
-    const lb = document.createElement("label"); lb.className = "chk";
-    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!r.big;
-    cb.onchange = () => setBig(r, cb.checked, lk);
-    lb.append(cb, document.createTextNode("Adulto mayor"));
-    d.append(b,ok,seen,acts,lk,lb); box.append(d);
+    acts.append(w);
+    d.append(b,ok,seen,acts); box.append(d);
   });
 }
 
