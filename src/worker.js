@@ -37,7 +37,7 @@ export default {
       const gid = rnd(8), admin = rnd(20);
       const game = {
         admin,
-        meta: { organizer: str(body.organizer, 40), cur: str(body.cur, 4) || "$", amount: str(body.amount, 12), date: str(body.date, 10), note: str(body.note, 160) },
+        meta: { organizer: str(body.organizer, 40), cur: str(body.cur, 4) || "$", amount: str(body.amount, 12), note: str(body.note, 160) },
         people: names.map((n, i) => ({ n, t: rnd(10), to: perm[i], seen: false, sent: false })),
       };
       await save(gid, game);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Amigo Secreto 2026</title>
-<meta name="claude:search" content="App de amigo secreto (Secret Santa). El organizador ingresa participantes, monto y fecha, hace el sorteo y obtiene un enlace personal para cada uno. Cada participante abre su enlace, confirma su identidad y revela a quién le toca regalar. Estilo festivo en rojo y verde.">
+<meta name="claude:search" content="App de amigo secreto (Secret Santa). El organizador ingresa participantes, monto, hace el sorteo y obtiene un enlace personal para cada uno. Cada participante abre su enlace, confirma su identidad y revela a quién le toca regalar. Estilo festivo en rojo y verde.">
 <style>
 :root{--bg:#f7efe3;--card:#fffdf8;--ink:#2a1f1c;--mute:#7a6558;--red:#b3201f;--red2:#8f1716;--green:#165a3a;--line:#e6d5bd;--gold:#d9a12b}
 @media (prefers-color-scheme:dark){:root{--bg:#0f2a1d;--card:#173a29;--ink:#fbf1e2;--mute:#b9cdbd;--line:#2f5a43;--red:#d63a35;--red2:#b82b27;--green:#6fd0a0}}
@@ -109,7 +109,6 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
     </div>
     <div class="row">
       <div><label for="amount">Monto del regalo</label><input id="amount" type="number" min="0" step="any" placeholder="20"></div>
-      <div><label for="date">Fecha del sorteo</label><input id="date" type="date"></div>
     </div>
     <label for="note">Mensaje (opcional)</label>
     <textarea id="note" rows="2" maxlength="160" placeholder="Algo útil, divertido, hecho a mano…"></textarea>
@@ -151,7 +150,6 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
     <p class="sub" id="pFrom"></p>
     <dl>
       <dt>Monto del regalo</dt><dd id="pAmount"></dd>
-      <dt>Fecha del sorteo</dt><dd id="pDate"></dd>
     </dl>
     <p id="pNote" class="hint"></p>
     <div id="step1">
@@ -215,13 +213,12 @@ try{ game = JSON.parse(store_get("as-game")||"null"); }catch(e){}
 function store_get(k){ try{return localStorage.getItem(k)}catch(e){return null} }
 const norm = s => s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ");
 const store = { get(k){ try{return localStorage.getItem(k)}catch(e){return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch(e){} } };
-const fmtDate = d => { if(!d) return "Por definir"; const [y,m,da]=d.split("-").map(Number); return new Date(y,m-1,da).toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).replace(",",""); };
 const fmtAmt = (c,a) => a ? c + "\u00a0" + a : "Libre";
 
 /* ---------- ORGANIZADOR ---------- */
 let people = [{n:"",p:""},{n:"",p:""},{n:"",p:""}];
 let rlist = [];
-const fields = ["organizer","amount","date","note"];
+const fields = ["organizer","amount","note"];
 
 function saveDraft(){ store.set("as-draft", JSON.stringify({f:Object.fromEntries(fields.map(k=>[k,$(k).value])), people})); }
 function loadDraft(){
@@ -265,7 +262,7 @@ async function draw(){
   if (SERVER){
     $("draw").disabled = true;
     try{
-      const g = await api("games","POST",{organizer:$("organizer").value,cur:CUR,amount:$("amount").value,date:$("date").value,note:$("note").value,people:ps.map(o=>o.n)});
+      const g = await api("games","POST",{organizer:$("organizer").value,cur:CUR,amount:$("amount").value,note:$("note").value,people:ps.map(o=>o.n)});
       game = {gid:g.gid, admin:g.admin}; store.set("as-game", JSON.stringify(game));
       rlist = g.people.map(o => ({n:o.n, code:"g-"+g.gid+"-"+o.t}));
       saveDraw(); renderResults(); $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
@@ -276,7 +273,7 @@ async function draw(){
   const gid = Math.random().toString(36).slice(2,8);
   rlist = ps.map((o,i) => ({
     n:o.n, p:o.p,
-    code: encode([EVENT, $("organizer").value.trim(), CUR, $("amount").value, $("date").value, $("note").value.trim(), o.n, ps[perm[i]].n, gid])
+    code: encode([EVENT, $("organizer").value.trim(), CUR, $("amount").value, "", $("note").value.trim(), o.n, ps[perm[i]].n, gid])
   }));
   saveDraw(); renderResults();
   $("results").hidden = false; $("results").scrollIntoView({behavior:"smooth"});
@@ -286,7 +283,7 @@ function playBase(){ const b = baseUrl().trim().split("#")[0]; return b.replace(
 function linkFor(code){ const b = baseUrl().trim().split("#")[0] ? playBase() : ""; return b ? b + "#" + code : ""; }
 function msgFor(r){
   const l = linkFor(r.code);
-  return `🎁 Hola ${r.n}, te invito al ${EVENT}.\n\n💰 Monto del regalo: ${fmtAmt(CUR,$("amount").value)}\n📅 Fecha del sorteo: ${fmtDate($("date").value)}\n\nPara ver a quién le regalas:\n1) Toca este enlace:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}\n2) Toca «Sí, soy yo».\n3) Toca «Revelar mi amigo secreto».\n\nEs un secreto, no lo compartas.`;
+  return `🎁 Hola ${r.n}, te invito al ${EVENT}.\n\n💰 Monto del regalo: ${fmtAmt(CUR,$("amount").value)}\n\nPara ver a quién le regalas:\n1) Toca este enlace:\n${l||"[pega aquí el enlace]\nCódigo: "+r.code}\n2) Toca «Sí, soy yo».\n3) Toca «Revelar mi amigo secreto».\n\nEs un secreto, no lo compartas.`;
 }
 async function copy(text, btn){
   const old = btn.textContent;
@@ -298,7 +295,7 @@ function saveDraw(){ store.set("as-draw", JSON.stringify(rlist)); }
 async function loadGame(){
   const g = await api("games/"+game.gid+"?admin="+encodeURIComponent(game.admin));
   const m = g.meta || {};
-  [["organizer",m.organizer],["amount",m.amount],["date",m.date],["note",m.note]].forEach(([k,v])=>{ if (v != null && !$(k).value) $(k).value = v; });
+  [["organizer",m.organizer],["amount",m.amount],["note",m.note]].forEach(([k,v])=>{ if (v != null && !$(k).value) $(k).value = v; });
   rlist = g.people.map(o => ({n:o.n, code:"g-"+game.gid+"-"+o.t, sent:o.sent, seen:o.seen}));
   saveDraw(); renderResults(); $("results").hidden = false;
 }
@@ -351,7 +348,6 @@ function showParticipant(a, check){
   $("pTitle").textContent = EVENT;
   $("pFrom").textContent = org ? "Organiza: " + org : "";
   $("pAmount").textContent = fmtAmt(cur, amount);
-  $("pDate").textContent = fmtDate(date);
   $("pNote").textContent = note || "";
   const key = "as-ok-" + gid + "-" + norm(giver);
   $("step1").hidden = false; $("step2").hidden = true; $("rev").hidden = true; $("hide").hidden = true; $("show").hidden = false;
@@ -367,8 +363,8 @@ function showParticipant(a, check){
 function unlock(){ $("step1").hidden = true; $("step2").hidden = false; $("hi").textContent = data[6]; }
 $("show").onclick = () => {
   $("revName").textContent = data[7]; $("rev").hidden = false; $("hide").hidden = false; $("show").hidden = true;
-  const [, , cur, amount, date] = data;
-  $("revInfo").textContent = "Debes regalarle algo" + (amount ? " de hasta " + fmtAmt(cur, amount) : "") + (date ? ", para el " + fmtDate(date) + "." : ".");
+  const [, , cur, amount] = data;
+  $("revInfo").textContent = "Debes regalarle algo" + (amount ? " de hasta " + fmtAmt(cur, amount) : "") + ".";
   $("revInfo").hidden = false;
 };
 $("hide").onclick = () => { $("revInfo").hidden = true; $("rev").hidden = true; $("hide").hidden = true; $("show").hidden = false; $("revName").textContent = ""; };
