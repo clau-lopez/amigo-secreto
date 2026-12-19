@@ -180,7 +180,6 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
       <button class="big" id="show" type="button">Revelar mi amigo secreto</button>
       <div class="err" id="whoErr" role="alert"></div>
       <div class="reveal" id="rev" hidden aria-live="polite"><small>Tu amigo secreto es</small><span id="revName"></span></div>
-      <p id="revInfo" class="info" hidden></p>
       <button class="ghost big" id="hide" type="button" hidden>Ocultar el nombre</button>
     </div>
   </div>
@@ -378,7 +377,7 @@ function showParticipant(a, check){
   $("pAmount").textContent = fmtAmt(cur, amount);
   $("pNote").textContent = note || "";
   currentCheck = check; $("hi").textContent = giver;
-  $("step2").hidden = false; $("rev").hidden = true; $("revInfo").hidden = true; $("hide").hidden = true; $("show").hidden = false; $("whoErr").textContent = "";
+  $("step2").hidden = false; $("rev").hidden = true; $("hide").hidden = true; $("show").hidden = false; $("whoErr").textContent = "";
 }
 $("show").onclick = async () => {
   let to = null; $("whoErr").textContent = "";
@@ -386,11 +385,8 @@ $("show").onclick = async () => {
   if (!to){ $("whoErr").textContent = "No se pudo abrir tu amigo secreto. Pídele un enlace nuevo al organizador."; return; }
   data[7] = to;
   $("revName").textContent = data[7]; $("rev").hidden = false; $("hide").hidden = false; $("show").hidden = true;
-  const [, , cur, amount] = data;
-  $("revInfo").textContent = "Debes regalarle algo" + (amount ? " de hasta " + fmtAmt(cur, amount) : "") + ".";
-  $("revInfo").hidden = false;
 };
-$("hide").onclick = () => { $("revInfo").hidden = true; $("rev").hidden = true; $("hide").hidden = true; $("show").hidden = false; $("revName").textContent = ""; };
+$("hide").onclick = () => { $("rev").hidden = true; $("hide").hidden = true; $("show").hidden = false; $("revName").textContent = ""; };
 async function showServerParticipant(gid, tok){
   try{
     const j = await api("play/"+gid+"/"+tok); const m = j.meta || {};
