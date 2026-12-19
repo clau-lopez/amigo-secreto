@@ -66,7 +66,10 @@ button.ed{padding:8px 12px;flex:0 0 auto}
 .zoom{display:none}
 body.player{font-size:1.3rem;line-height:1.6;--mute:#4d3f36}
 @media (prefers-color-scheme:dark){body.player{--mute:#d6e4d9}}
-.player .snow,.player .lights{display:none}
+.player .lights{display:none}
+.player .snow{z-index:5}
+.player .snow i{opacity:.9;color:#a9cdee;text-shadow:0 0 2px #3f76a8}
+@media (prefers-color-scheme:dark){.player .snow i{color:#fff;text-shadow:0 0 3px #0008}}
 .player header h1,.player header .big{display:none}
 .player header{padding-top:14px}
 .player h1{font-size:2rem;line-height:1.2}
@@ -397,7 +400,7 @@ async function showServerParticipant(gid, tok){
 }
 
 /* ---------- nieve ---------- */
-(function(){const b=document.querySelector(".snow");for(let i=0;i<28;i++){const f=document.createElement("i");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=(8+Math.random()*14)+"px";f.style.animationDuration=(8+Math.random()*10)+"s";f.style.animationDelay=(-Math.random()*14)+"s";b.append(f);}})();
+(function(){const b=document.querySelector(".snow");for(let i=0;i<(PLAYER?45:28);i++){const f=document.createElement("i");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=(8+Math.random()*14)+"px";f.style.animationDuration=(8+Math.random()*10)+"s";f.style.animationDelay=(-Math.random()*14)+"s";b.append(f);}})();
 
 /* ---------- arranque ---------- */
 function route(){
