@@ -122,6 +122,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
 
   <div class="card">
     <h2>2 · Participantes <span class="tag" id="count">0</span></h2>
+    <p class="hint" id="hint1" hidden>Marca con un tick a quienes necesitan la letra más grande en su enlace. Los demás quedan igual.</p>
     <div id="plist"></div>
     <button class="ghost" id="addp" type="button">+ Agregar participante</button>
     <button class="ghost" id="editBig" type="button">✏️ Marcar adultos mayores</button>
@@ -144,6 +145,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
         <div class="acts"><button type="button" id="admCopy">Copiar enlace de organizador</button><button type="button" class="ghost" id="admRefresh">↻ Ver quién ya reveló</button></div>
         <div class="link" id="admLink"></div></div>
     </div>
+    <p class="hint" id="hint2" hidden>Marca con un tick a quienes necesitan la letra más grande en su enlace. Los demás quedan igual.</p>
     <div id="rlist"></div>
     <button class="ghost" id="editBig2" type="button" style="margin-top:12px">✏️ Editar adultos mayores</button>
     <button class="ghost" id="newDraw" type="button" style="margin-top:12px">Hacer un sorteo nuevo</button>
@@ -248,7 +250,7 @@ function renderPeople(){
     const lb = document.createElement("label"); lb.className = "chk";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!o.big;
     cb.onchange = () => { o.big = cb.checked; saveDraft(); };
-    lb.append(cb, document.createTextNode("Adulto mayor (letra más grande en su enlace)"));
+    lb.append(cb, document.createTextNode("Adulto mayor"));
     r.append(n,x,lb); box.append(r);
   });
   count();
@@ -357,7 +359,7 @@ function renderResults(){
     const lb = document.createElement("label"); lb.className = "chk";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!r.big;
     cb.onchange = () => setBig(r, cb.checked, bg, lk);
-    lb.append(cb, document.createTextNode("Adulto mayor (letra más grande en su enlace)"));
+    lb.append(cb, document.createTextNode("Adulto mayor"));
     d.append(b,ok,bg,seen,acts,lk,lb); box.append(d);
   });
 }
@@ -427,8 +429,8 @@ if (PLAYER){
 if (PLAYER){ $("org").hidden = true; $("part").hidden = false; $("step1").hidden = true; $("pTitle").textContent = "Amigo Secreto 2026"; }
 else {
   $("addp").onclick = addPerson;
-  $("editBig").onclick = () => { const on = $("plist").classList.toggle("edit"); $("editBig").textContent = on ? "✔ Listo" : "✏️ Marcar adultos mayores"; };
-  $("editBig2").onclick = () => { const on = $("rlist").classList.toggle("edit"); $("editBig2").textContent = on ? "✔ Listo" : "✏️ Editar adultos mayores"; };
+  $("editBig").onclick = () => { const on = $("plist").classList.toggle("edit"); $("editBig").textContent = on ? "✔ Listo" : "✏️ Marcar adultos mayores"; $("hint1").hidden = !on; };
+  $("editBig2").onclick = () => { const on = $("rlist").classList.toggle("edit"); $("editBig2").textContent = on ? "✔ Listo" : "✏️ Editar adultos mayores"; $("hint2").hidden = !on; };
   $("draw").onclick = draw;
   $("newDraw").onclick = newDraw;
   $("base").oninput = () => { if (rlist.length) renderResults(); };
