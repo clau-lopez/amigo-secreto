@@ -173,8 +173,6 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
       <button class="ghost big" id="hide" type="button" hidden>Ocultar el nombre</button>
     </div>
   </div>
-  <p class="hint" style="text-align:center">¿No carga tu enlace? Pega aquí tu código:</p>
-  <div class="row"><input id="codeIn" placeholder="Código de tu invitación"><button class="ghost" id="codeGo" type="button" style="flex:0 0 auto">Abrir</button></div>
 </section>
 </div>
 
@@ -406,11 +404,6 @@ async function showServerParticipant(gid, tok){
     });
   }catch(e){ $("sub").textContent = e.status === 404 ? "Este enlace no es válido o el sorteo fue eliminado. Pídele uno nuevo al organizador." : "No se pudo cargar. Revisa tu conexión e intenta de nuevo."; }
 }
-$("codeGo").onclick = () => {
-  const c = $("codeIn").value.trim().replace(/^.*#/, "");
-  if (/^g-[a-z0-9]+-[a-z0-9]+$/.test(c)){ const [,g,t] = c.split("-"); $("codeIn").placeholder = ""; showServerParticipant(g,t); return; }
-  const a = decode(c); if (a) showParticipant(a); else $("codeIn").value = ""; $("codeIn").placeholder = a ? "" : "Código no válido";
-};
 
 /* ---------- nieve ---------- */
 (function(){const b=document.querySelector(".snow");for(let i=0;i<28;i++){const f=document.createElement("i");f.textContent="❄";f.style.left=Math.random()*100+"%";f.style.fontSize=(8+Math.random()*14)+"px";f.style.animationDuration=(8+Math.random()*10)+"s";f.style.animationDelay=(-Math.random()*14)+"s";b.append(f);}})();
@@ -423,7 +416,7 @@ function route(){
   if ((a || sv) && !PLAYER){ location.replace(location.href.split("#")[0].replace(/[^\/]*$/, "") + "jugar.html#" + h); return; }
   if (sv){ showServerParticipant(sv[1], sv[2]); return; }
   if (a) showParticipant(a);
-  else if (PLAYER) $("sub").textContent = "Abre el enlace personal que te enviaron, o pega tu código abajo.";
+  else if (PLAYER) $("sub").textContent = "Abre el enlace personal que te enviaron.";
 }
 if (PLAYER){
   document.body.classList.add("player");
