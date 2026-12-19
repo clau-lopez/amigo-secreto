@@ -31,8 +31,11 @@ button.x{padding:8px 12px;flex:0 0 auto}
 button.big{width:100%;padding:14px;font-size:17px}
 .p{display:flex;flex-wrap:wrap;gap:6px 8px;margin-bottom:12px;align-items:center}
 .p input[type=text]{flex:1 1 0}
-.p .chk{flex:1 1 100%;order:3;display:flex;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink)}
-.p .chk input{width:20px;height:20px;flex:none;accent-color:var(--green)}
+.chk{display:none;align-items:center;gap:8px;margin:0;font-size:15px;color:var(--ink)}
+.chk input{width:22px;height:22px;flex:none;accent-color:var(--green)}
+.edit .chk{display:flex}
+.p .chk{flex:1 1 100%;order:3;align-items:center;gap:8px;margin:0;font-size:14px;color:var(--ink)}
+.res .chk{margin-top:10px}
 .err{color:var(--red);font-size:14px;margin-top:8px;min-height:1em}
 .hint{color:var(--mute);font-size:13px}
 .res{border-top:1px solid var(--line);padding:12px 0}
@@ -121,6 +124,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
     <h2>2 · Participantes <span class="tag" id="count">0</span></h2>
     <div id="plist"></div>
     <button class="ghost" id="addp" type="button">+ Agregar participante</button>
+    <button class="ghost" id="editBig" type="button">✏️ Marcar adultos mayores</button>
     <p class="hint">Solo nombres: no hace falta ningún número. Después del sorteo, cada invitación se envía por WhatsApp eligiendo el contacto allí.</p>
   </div>
 
@@ -141,6 +145,7 @@ button.ghost,.btn.ghost{background:transparent;box-shadow:none}
         <div class="link" id="admLink"></div></div>
     </div>
     <div id="rlist"></div>
+    <button class="ghost" id="editBig2" type="button" style="margin-top:12px">✏️ Editar adultos mayores</button>
     <button class="ghost" id="newDraw" type="button" style="margin-top:12px">Hacer un sorteo nuevo</button>
   </div>
 </section>
@@ -243,7 +248,7 @@ function renderPeople(){
     const lb = document.createElement("label"); lb.className = "chk";
     const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!o.big;
     cb.onchange = () => { o.big = cb.checked; saveDraft(); };
-    lb.append(cb, document.createTextNode("Adulto mayor (su enlace tendrá letra más grande)"));
+    lb.append(cb, document.createTextNode("Adulto mayor (letra más grande en su enlace)"));
     r.append(n,x,lb); box.append(r);
   });
   count();
@@ -320,6 +325,13 @@ function newDraw(){
   rlist = []; store.set("as-draw",""); $("results").hidden = true; $("rlist").textContent = ""; $("newDraw").textContent = "Hacer un sorteo nuevo"; delete $("newDraw").dataset.sure;
   window.scrollTo({top:0,behavior:"smooth"});
 }
+async function setBig(r, v, bg, lk){
+  const i = rlist.indexOf(r); r.big = v; bg.hidden = !v;
+  if (game){ try{ await api("games/"+game.gid+"/big","POST",{admin:game.admin,i,big:v}); }catch(e){ r.big = !v; bg.hidden = v; renderResults(); $("rlist").classList.add("edit"); alert_msg("No se pudo guardar el cambio."); return; } }
+  else { const a = decode(r.code); if (a){ a[9] = v ? 1 : 0; r.code = encode(a); lk.textContent = linkFor(r.code) || r.code; } }
+  saveDraw();
+}
+function alert_msg(t){ $("err").textContent = t; }
 function renderResults(){
   $("baseBox").hidden = !!(BASE_URL || AUTO_BASE);
   $("adminBox").hidden = !game;
@@ -342,7 +354,11 @@ function renderResults(){
     w.addEventListener("click", mark);
     acts.append(c1,c2,w);
     const lk = document.createElement("div"); lk.className = "link"; lk.textContent = linkFor(r.code) || r.code;
-    d.append(b,ok,bg,seen,acts,lk); box.append(d);
+    const lb = document.createElement("label"); lb.className = "chk";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!r.big;
+    cb.onchange = () => setBig(r, cb.checked, bg, lk);
+    lb.append(cb, document.createTextNode("Adulto mayor (letra más grande en su enlace)"));
+    d.append(b,ok,bg,seen,acts,lk,lb); box.append(d);
   });
 }
 
@@ -411,6 +427,8 @@ if (PLAYER){
 if (PLAYER){ $("org").hidden = true; $("part").hidden = false; $("step1").hidden = true; $("pTitle").textContent = "Amigo Secreto 2026"; }
 else {
   $("addp").onclick = addPerson;
+  $("editBig").onclick = () => { const on = $("plist").classList.toggle("edit"); $("editBig").textContent = on ? "✔ Listo" : "✏️ Marcar adultos mayores"; };
+  $("editBig2").onclick = () => { const on = $("rlist").classList.toggle("edit"); $("editBig2").textContent = on ? "✔ Listo" : "✏️ Editar adultos mayores"; };
   $("draw").onclick = draw;
   $("newDraw").onclick = newDraw;
   $("base").oninput = () => { if (rlist.length) renderResults(); };

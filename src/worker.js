@@ -58,6 +58,11 @@ export default {
         if (Number.isInteger(i) && g.people[i] && !g.people[i].sent) { g.people[i].sent = true; await save(p[1], g); }
         return json({ ok: true });
       }
+      if (req.method === "POST" && p[2] === "big") {
+        const i = Number(body.i);
+        if (Number.isInteger(i) && g.people[i]) { g.people[i].big = !!body.big; await save(p[1], g); }
+        return json({ ok: true });
+      }
       if (req.method === "DELETE" && !p[2]) { await kv.delete("g:" + p[1]); return json({ ok: true }); }
     }
 
